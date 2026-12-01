@@ -5,6 +5,7 @@ import { deleteImported, importMidiFile, useImportedSongs } from '../state/libra
 import { songStats } from '../state/practice';
 import { settings } from '../state/settings';
 import { OnlineSearch } from './OnlineSearch';
+import { RecordingsList } from './RecordingsList';
 
 function Level({ n }: { n: number }) {
   return (
@@ -91,6 +92,9 @@ export function Library({ open }: { open: (id: string) => void }) {
           </div>
         ))}
       </div>
+
+      <h2>{t('recordings')}</h2>
+      <RecordingsList open={open} />
 
       <h2>{t('builtin')}</h2>
       <div className="song-grid">

@@ -1,7 +1,7 @@
 /** Minimal promise wrapper around IndexedDB. */
 const DB_NAME = 'pianoteacher';
-const VERSION = 1;
-export const STORES = ['songs', 'stats'] as const;
+const VERSION = 2;
+export const STORES = ['songs', 'stats', 'recordings'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;

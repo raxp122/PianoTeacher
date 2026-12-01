@@ -41,7 +41,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Metronome in practice (beats / subdivisions, follows the song's bars and tempo, pickup bars) with one-bar count-in; standalone metronome in Free play.
 - ✅ Sustain pedal training: pedal lane coloured by result, "pedal down/up" cues, live foot-vs-song indicator, score in the summary, "legato pedal" exercise. When not practising it, the app does the pedal itself (app sound and piano via MIDI CC64).
 - ✅ Dynamics (velocity) check with "louder/softer" feedback (MIDI cable).
-- ⏳ Recording + playback, export to MIDI.
+- ✅ Recording in Free play (starts on first note, includes pedal): playback, rename, export to .mid, "practise it" turns a recording into a song.
 - ⏳ Latency calibration helper.
 
 ## Fase 6 — Spartito

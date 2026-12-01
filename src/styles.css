@@ -254,3 +254,10 @@ input[type='range'] { accent-color: var(--accent); }
 .beat-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); transition: background 60ms; }
 .beat-dots i.on { background: var(--accent); }
 .beat-dots i.down { background: var(--left); }
+
+/* Recording */
+.rec-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); display: inline-block; }
+.rec-on { border-color: var(--bad); color: var(--bad); }
+.rec-on .rec-dot { animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
