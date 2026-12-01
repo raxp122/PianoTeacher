@@ -128,3 +128,41 @@ describe('loop and adaptive tempo', () => {
     expect(e.opts.speed).toBeCloseTo(0.55);
   });
 });
+
+describe('wait mode flow', () => {
+  it('keeps scrolling when the note arrives slightly late (no stutter)', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 350 });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 1.2); // past the E4 at t=1 by 0.2 s, within the flow window
+    expect(e.waiting).toBe(false);
+    expect(e.time).toBeGreaterThan(1.1);
+    e.noteOn(64, now); // late but within flow
+    run(e, 0.3);
+    expect(e.waiting).toBe(false);
+    expect(e.time).toBeGreaterThan(1.4);
+  });
+
+  it('stops and glides back to the note when it never comes', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 350 });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 1.36);
+    expect(e.waiting).toBe(true);
+    expect(e.time).toBeGreaterThan(1.2);
+    run(e, 1);
+    expect(e.time).toBe(1);
+    e.noteOn(64, now);
+    expect(e.waiting).toBe(false);
+  });
+
+  it('replays the accompaniment after gliding back', () => {
+    const played: number[] = [];
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 350 }, { onAutoNote: (n) => played.push(n.pitch) });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 3); // reaches the chord at t=2 then stops; bar-2 C3 at t=4 not yet
+    expect(e.time).toBe(1);
+    expect(played).toEqual([48]);
+  });
+});

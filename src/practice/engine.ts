@@ -23,6 +23,12 @@ export interface PracticeOptions {
   loop: { start: number; end: number } | null;
   /** Seconds of lead-in before the first note (real time). */
   leadIn: number;
+  /**
+   * Wait mode "flow": how long (ms, real time) the song keeps scrolling past
+   * a note before stopping. Playing on time never stutters; if the note
+   * doesn't come, the song stops and glides back to it. 0 = stop exactly.
+   */
+  flowMs: number;
 }
 
 export const defaultOptions = (): PracticeOptions => ({
@@ -39,6 +45,7 @@ export const defaultOptions = (): PracticeOptions => ({
   hitWindowMs: 200,
   loop: null,
   leadIn: 1.5,
+  flowMs: 350,
 });
 
 export const R = {
@@ -87,6 +94,8 @@ export class PracticeEngine {
   time = 0;
   playing = false;
   waiting = false;
+  /** Song time we glide back to after overshooting a missing note. */
+  private rewindTo: number | null = null;
   finished = false;
   results: Uint8Array;
   steps: Step[] = [];
@@ -151,6 +160,7 @@ export class PracticeEngine {
   seek(t: number) {
     this.time = t;
     this.waiting = false;
+    this.rewindTo = null;
     this.pressed.clear();
     const notes = this.song.notes;
     for (let i = 0; i < notes.length; i++) if (notes[i].time >= t - 1e-6) this.results[i] = R.Pending;
@@ -187,16 +197,27 @@ export class PracticeEngine {
 
   /** Advance by `dt` real seconds. */
   update(dt: number) {
-    if (!this.playing || this.waiting) return;
+    if (!this.playing) return;
+    if (this.waiting) {
+      // Glide back to the note we are waiting for.
+      if (this.rewindTo !== null) {
+        const diff = this.rewindTo - this.time;
+        this.time += diff * Math.min(1, dt * 14);
+        if (Math.abs(diff) < 0.002) { this.time = this.rewindTo; this.rewindTo = null; }
+      }
+      return;
+    }
     const o = this.opts;
     let next = this.time + dt * o.speed;
-    const notes = this.song.notes;
 
     if (o.mode === 'wait') {
       const s = this.steps[this.stepIdx];
-      if (s && next >= s.time) {
-        next = s.time;
+      const grace = (Math.max(0, o.flowMs) / 1000) * o.speed;
+      if (s && next >= s.time + grace) {
+        // The note didn't come in time: stop, then glide back to it.
+        next = s.time + grace;
         this.waiting = true;
+        if (grace > 0) this.rewindTo = s.time;
       }
     } else if (o.mode === 'rhythm') {
       const win = (o.hitWindowMs / 1000) * o.speed;
@@ -220,19 +241,29 @@ export class PracticeEngine {
       }
     }
 
-    // Auto-play notes that the user isn't responsible for.
-    while (this.autoIdx < notes.length && notes[this.autoIdx].time <= next) {
-      const i = this.autoIdx++;
-      const n = notes[i];
-      if (this.isActive(n)) continue;
-      this.results[i] = R.Auto;
-      const sound = o.mode === 'listen' || o.otherHand === 'auto';
-      if (sound) this.events.onAutoNote?.(n, o.speed);
-    }
+    this.playAuto(next);
 
     this.time = next;
     const end = this.loopEnd();
     if (this.time >= end) this.finishRun();
+  }
+
+  /**
+   * Auto-play notes that the user isn't responsible for, up to song time `upTo`.
+   * In wait mode the accompaniment waits for you: it never runs ahead of the
+   * pending note, so it sounds together with your note even when you're late.
+   */
+  private playAuto(upTo: number) {
+    const o = this.opts;
+    const notes = this.song.notes;
+    const hold = o.mode === 'wait' ? this.steps[this.stepIdx]?.time ?? Infinity : Infinity;
+    while (this.autoIdx < notes.length && notes[this.autoIdx].time <= upTo && notes[this.autoIdx].time < hold - 1e-6) {
+      const i = this.autoIdx++;
+      const n = notes[i];
+      if (this.isActive(n)) continue;
+      this.results[i] = R.Auto;
+      if (o.mode === 'listen' || o.otherHand === 'auto') this.events.onAutoNote?.(n, o.speed);
+    }
   }
 
   private addBarError(bar: number) {
@@ -296,10 +327,12 @@ export class PracticeEngine {
             if (this.results[i] === R.Missed) this.results[i] = R.Late;
             else { this.results[i] = R.Hit; this.stats.hits++; }
           }
-          this.time = Math.max(this.time, s.time);
+          // No jump: when played early or slightly late the song just keeps flowing.
           this.stepIdx++;
           this.pressed.clear();
           this.waiting = false;
+          this.rewindTo = null;
+          this.playAuto(Math.max(this.time, s.time));
         }
         this.events.onChange?.();
         return;
