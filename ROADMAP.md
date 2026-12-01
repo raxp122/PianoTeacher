@@ -14,13 +14,13 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - Built-in synth (no downloads), sustain-aware.
 - **Free play**: names notes, intervals, chords and inversions in real time.
 
-## Fase 2 — Brani e player 🚧
+## Fase 2 — Brani e player ✅
 - Song model, built-in public-domain library (Beethoven, Bach, Mozart, Petzold, folk, exercises).
 - MIDI import (drag & drop), saved in the browser (IndexedDB).
 - **Automatic hand separation** (by track/channel, else by pitch clustering) with manual override.
 - Falling notes view, bar lines, colors per hand, playback with speed control.
 
-## Fase 3 — Allenamento base 🚧
+## Fase 3 — Allenamento base ✅
 - **Wait mode**: stops until you play the right notes. Chords: together (with tolerance) or one at a time.
 - **Rhythm mode**: song runs at tempo, scoring on timing. Toggle: stop on error / keep going.
 - **Listen mode**: the app plays, you watch.
@@ -29,7 +29,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - **A-B loop** on bars.
 - End-of-run summary.
 
-## Fase 4 — Microfono
+## Fase 4 — Microfono 🚧 (next)
 - Monophonic pitch detection (YIN), latency + noise-gate calibration.
 - Experimental polyphonic detection (chords) via spectral template matching / ML model (basic-pitch).
 - Wait mode tolerant of mic uncertainty.
