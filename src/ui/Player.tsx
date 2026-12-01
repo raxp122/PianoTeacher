@@ -222,6 +222,9 @@ function PlayerInner({ song, stored, back, onReimport }: {
               <Row label={t('autoTempo')} help={t('autoTempoHelp')}>
                 <Switch checked={o.autoTempo} onChange={(v) => set({ autoTempo: v })} />
               </Row>
+              <Row label={<>{t('flow')} <b>{o.flowMs} ms</b></>} help={t('flowHelp')}>
+                <input type="range" min={0} max={800} step={50} value={o.flowMs} onChange={(e) => set({ flowMs: Number(e.target.value) })} />
+              </Row>
               <Row label={t('otherHand')}>
                 <Seg value={o.otherHand} onChange={(v) => set({ otherHand: v })} options={[['auto', t('otherAuto')], ['mute', t('otherMute')]]} />
               </Row>

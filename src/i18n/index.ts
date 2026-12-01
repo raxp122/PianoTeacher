@@ -135,6 +135,8 @@ const dict = {
   micRecalibrate: { it: 'Ricalibra rumore', en: 'Recalibrate noise' },
   micLastHeard: { it: 'Ultime note sentite', en: 'Last notes heard' },
   micNotSupported: { it: 'Microfono non disponibile in questo browser.', en: 'Microphone not available in this browser.' },
+  flow: { it: 'Scorrimento fluido', en: 'Smooth flow' },
+  flowHelp: { it: 'Quanto il brano continua a scorrere aspettando la nota prima di fermarsi e tornare indietro. Utile con il microfono, che sente le note con un piccolo ritardo. 0 = si ferma subito sulla nota.', en: 'How long the song keeps scrolling while waiting for a note before stopping and gliding back. Useful with the microphone, which hears notes with a small delay. 0 = stop right on the note.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
