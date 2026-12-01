@@ -168,6 +168,15 @@ const dict = {
   dynLouder: { it: 'Più forte ↑', en: 'Louder ↑' },
   dynSofter: { it: 'Più piano ↓', en: 'Softer ↓' },
   bpm: { it: 'BPM', en: 'BPM' },
+  record: { it: 'Registra', en: 'Record' },
+  recStop: { it: 'Stop', en: 'Stop' },
+  recWaiting: { it: 'Parte quando suoni la prima nota…', en: 'Starts with your first note…' },
+  recListen: { it: 'Riascolta', en: 'Play back' },
+  recSaved: { it: 'Salvata in Brani → Registrazioni', en: 'Saved in Songs → Recordings' },
+  recordings: { it: 'Registrazioni', en: 'Recordings' },
+  recNone: { it: 'Nessuna registrazione. In "Suona libero" premi ● Registra.', en: 'No recordings yet. In Free play press ● Record.' },
+  recPractice: { it: 'Allenati su questa', en: 'Practise it' },
+  rename: { it: 'Rinomina', en: 'Rename' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

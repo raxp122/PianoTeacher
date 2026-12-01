@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { settings } from '../state/settings';
 import { useHeld } from '../state/useHeld';
 import { MetronomeWidget } from './MetronomeWidget';
+import { RecordButton } from './RecordButton';
 import { Stage } from './Stage';
 
 export function FreePlay() {
@@ -36,6 +37,7 @@ export function FreePlay() {
           <span className={`pedal-ind ${pedal ? 'on' : ''}`}><i />{t('pedal')}</span>
         </div>
         <MetronomeWidget />
+        <RecordButton />
         <p className="muted small" style={{ maxWidth: 560, margin: '16px auto 0' }}>{t('freeHint')}</p>
       </div>
       <div className="free-stage" style={{ display: 'flex' }}>
