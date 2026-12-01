@@ -36,6 +36,10 @@ export const settings = createStore<Settings>('pt.settings', {
   volume: 0.6,
   micMode: 'poly',
   micSensitivity: 1,
-  micLatencyMs: 80,
+  micLatencyMs: 20,
   keepAwake: true,
 });
+
+// Migration: the mic now measures its own analysis delay, so the old
+// default compensation (80 ms) would double-count it.
+if (settings.get().micLatencyMs === 80) settings.set({ micLatencyMs: 20 });

@@ -46,15 +46,21 @@ function hann(n: number) {
   return w;
 }
 
-/** Magnitude spectrum (n/2 bins) of a Hann-windowed frame. */
-export function magnitudeSpectrum(frame: Float32Array): Float32Array {
+/**
+ * Magnitude spectrum of a Hann-windowed frame, optionally zero-padded to
+ * `size` (power of two >= frame length) for finer peak interpolation.
+ * Returns size/2 bins.
+ */
+export function magnitudeSpectrum(frame: Float32Array, size = frame.length): Float32Array {
   const n = frame.length;
   const w = hann(n);
-  const re = new Float32Array(n);
-  const im = new Float32Array(n);
+  const re = new Float32Array(size);
+  const im = new Float32Array(size);
   for (let i = 0; i < n; i++) re[i] = frame[i] * w[i];
   fft(re, im);
-  const mag = new Float32Array(n / 2);
-  for (let i = 0; i < n / 2; i++) mag[i] = Math.hypot(re[i], im[i]);
+  const mag = new Float32Array(size / 2);
+  // Normalise by window length so different frame sizes are comparable.
+  const k = 2 / n;
+  for (let i = 0; i < size / 2; i++) mag[i] = Math.hypot(re[i], im[i]) * k;
   return mag;
 }

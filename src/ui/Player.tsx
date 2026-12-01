@@ -13,6 +13,7 @@ import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
 import { Row, Seg, Switch } from './controls';
 import { Stage } from './Stage';
+import { MicHeard } from './MicHeard';
 import { TrackEditor } from './TrackEditor';
 
 function displayTitle(title: string, lang: 'it' | 'en') {
@@ -306,6 +307,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
           <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
         )}
         <Stage range={range} scene={scene} naming={s.naming} labels={s.showKeyLabels} />
+        <MicHeard />
         {summary && (
           <div className="overlay">
             <div className="modal">

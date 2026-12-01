@@ -1,5 +1,4 @@
-import { magnitudeSpectrum } from '../audio/fft';
-import { detectGuided, detectPolyphonic, freqToNearestPitch, MIC_MAX, MIC_MIN, yin } from '../audio/pitch';
+import { MicAnalyzer } from '../audio/micAnalyzer';
 import { inputBus } from './bus';
 
 export type MicMode = 'mono' | 'poly';
@@ -15,52 +14,60 @@ export interface MicConfig {
   mode: MicMode;
   /** 0.5 (strict) … 2 (sensitive). */
   sensitivity: number;
-  /** Detection delay compensation for timing (ms). */
+  /** Extra delay compensation (ms) on top of the measured analysis delay. */
   latencyMs: number;
 }
 
 interface Context {
   /** Notes the practice engine expects now (enables guided detection). */
   expected?: () => number[];
-  /** Notes the app itself is playing (to not hear them as yours). */
+  /** Notes the app itself is playing (so they are not heard as yours). */
   ignore?: () => Set<number>;
 }
 
 type Listener = (s: MicState) => void;
 
-const FFT_SIZE = 8192;
-const YIN_SIZE = 2048;
-const RMS_SIZE = 1024;
-const ANALYZE_DELAY_MS = 60; // let the attack settle before analysing
-const MIN_ONSET_GAP_MS = 90;
+/** Streams raw microphone samples to the main thread in contiguous blocks. */
+const WORKLET = `
+class PtTap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(1024); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) for (let i = 0; i < ch.length; i++) {
+      this.buf[this.n++] = ch[i];
+      if (this.n === this.buf.length) { this.port.postMessage(this.buf); this.buf = new Float32Array(1024); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('pt-tap', PtTap);
+`;
 
 /**
- * Microphone input: detects note attacks (onsets) and figures out which
- * pitches were played, then publishes them on the input bus like MIDI.
+ * Microphone input. Audio goes through an AudioWorklet (or a
+ * ScriptProcessor fallback) into MicAnalyzer, which finds note onsets and
+ * pitches; notes are then published on the input bus like MIDI notes, with
+ * their real start time so rhythm scoring compensates the analysis delay.
  */
 class MicManager {
   state: MicState = { status: 'off', level: 0, gate: 0, lastNotes: [] };
-  config: MicConfig = { mode: 'poly', sensitivity: 1, latencyMs: 80 };
+  config: MicConfig = { mode: 'poly', sensitivity: 1, latencyMs: 20 };
   private listeners = new Set<Listener>();
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
-  private analyser: AnalyserNode | null = null;
-  private timer = 0;
-  private buf = new Float32Array(FFT_SIZE);
+  private nodes: AudioNode[] = [];
+  private analyzer: MicAnalyzer | null = null;
   private context: Context = {};
-  private noiseFloor = 0.002;
-  private env = 0;
-  private lastOnset = 0;
-  private pendingAnalysis = 0;
-  private preOnsetSpectrum: Float32Array | null = null;
-  private lastSpectrum: Float32Array | null = null;
-  private held: number[] = [];
-  private peakRms = 0;
-  private monoCandidate = { pitch: -1, frames: 0 };
-  private lastEmit = 0;
+  private levelAcc = 0;
+  private levelN = 0;
+  private lastMeter = 0;
 
   get supported() {
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+  }
+
+  get active() {
+    return this.stream !== null;
   }
 
   subscribe(fn: Listener) {
@@ -76,6 +83,10 @@ class MicManager {
 
   setConfig(c: Partial<MicConfig>) {
     this.config = { ...this.config, ...c };
+    if (this.analyzer) {
+      this.analyzer.opts.mode = this.config.mode;
+      this.analyzer.opts.sensitivity = this.config.sensitivity;
+    }
   }
 
   setContext(c: Context) {
@@ -92,156 +103,112 @@ class MicManager {
     this.set({ status: 'starting' });
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
       });
     } catch (e) {
       this.set({ status: (e as Error).name === 'NotAllowedError' ? 'denied' : 'error' });
       return;
     }
-    this.ctx = new AudioContext({ latencyHint: 'interactive' });
-    const src = this.ctx.createMediaStreamSource(this.stream);
-    this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = FFT_SIZE;
-    this.analyser.smoothingTimeConstant = 0;
-    src.connect(this.analyser);
-    await this.calibrate();
-    this.timer = window.setInterval(() => this.tick(), 12);
+    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.ctx = ctx;
+    this.analyzer = new MicAnalyzer({
+      sampleRate: ctx.sampleRate,
+      mode: this.config.mode,
+      sensitivity: this.config.sensitivity,
+      expected: () => this.context.expected?.() ?? [],
+      ignore: () => this.context.ignore?.() ?? new Set(),
+    });
+    const src = ctx.createMediaStreamSource(this.stream);
+    const onBlock = (block: Float32Array) => this.process(block);
+    try {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      const node = new AudioWorkletNode(ctx, 'pt-tap', { numberOfInputs: 1, numberOfOutputs: 0 });
+      node.port.onmessage = (e: MessageEvent<Float32Array>) => onBlock(e.data);
+      src.connect(node);
+      this.nodes = [src, node];
+    } catch {
+      // Older browsers: ScriptProcessor (deprecated but widely supported).
+      const sp = ctx.createScriptProcessor(1024, 1, 1);
+      sp.onaudioprocess = (e) => onBlock(new Float32Array(e.inputBuffer.getChannelData(0)));
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      src.connect(sp).connect(mute).connect(ctx.destination);
+      this.nodes = [src, sp, mute];
+    }
+    this.calibrate();
   }
 
   stop() {
-    clearInterval(this.timer);
-    this.releaseHeld();
+    this.nodes.forEach((n) => n.disconnect());
+    this.nodes = [];
+    for (const p of this.heldNotes) inputBus.noteOff(p, 'mic');
+    this.heldNotes.clear();
     this.stream?.getTracks().forEach((t) => t.stop());
     void this.ctx?.close();
     this.stream = null;
     this.ctx = null;
-    this.analyser = null;
+    this.analyzer = null;
     this.set({ status: 'off', level: 0 });
   }
 
-  get active() {
-    return this.stream !== null;
-  }
-
-  /** Measure background noise for ~1.2 s to set the gate. Stay quiet! */
-  async calibrate() {
-    if (!this.analyser) return;
+  /** Measure background noise for ~1.2 s. Stay quiet! */
+  calibrate() {
+    if (!this.analyzer) return;
+    this.analyzer.calibrate(1.2);
     this.set({ status: 'calibrating' });
-    const samples: number[] = [];
-    await new Promise<void>((resolve) => {
-      const id = window.setInterval(() => {
-        samples.push(this.rms());
-        if (samples.length >= 60) { clearInterval(id); resolve(); }
-      }, 20);
-    });
-    samples.sort((a, b) => a - b);
-    this.noiseFloor = Math.max(0.0015, samples[Math.floor(samples.length * 0.9)]);
-    this.set({ status: 'on' });
   }
 
-  private rms(): number {
-    if (!this.analyser) return 0;
-    this.analyser.getFloatTimeDomainData(this.buf);
+  private heldNotes = new Set<number>();
+  private onStamp: Record<number, number> = {};
+
+  private process(block: Float32Array) {
+    const an = this.analyzer;
+    const ctx = this.ctx;
+    if (!an || !ctx) return;
+    const wasCalibrating = an.calibrating;
+    const events = an.push(block);
+    if (wasCalibrating && !an.calibrating) this.set({ status: 'on' });
+
+    // Level meter (~20 updates/s).
     let s = 0;
-    for (let i = FFT_SIZE - RMS_SIZE; i < FFT_SIZE; i++) s += this.buf[i] * this.buf[i];
-    return Math.sqrt(s / RMS_SIZE);
-  }
-
-  private gate() {
-    return this.noiseFloor * (3.2 / this.config.sensitivity);
-  }
-
-  private tick() {
-    if (!this.analyser || !this.ctx) return;
+    for (let i = 0; i < block.length; i++) s += block[i] * block[i];
+    this.levelAcc += s;
+    this.levelN += block.length;
     const now = performance.now();
-    const rms = this.rms(); // also fills this.buf
-    const gate = this.gate();
-    const level = Math.min(1, Math.sqrt(rms) * 3);
-    if (Math.abs(level - this.state.level) > 0.02) this.set({ level, gate: Math.min(1, Math.sqrt(gate) * 3) });
-
-    // Onset: energy jumps above the decaying envelope.
-    const rising = rms > gate && rms > this.env * 1.45 + gate * 0.3;
-    this.env = Math.max(rms, this.env * 0.93);
-
-    if (this.config.mode === 'mono') {
-      this.tickMono(now, rms, gate, rising);
-      return;
+    if (now - this.lastMeter > 50) {
+      const rms = Math.sqrt(this.levelAcc / Math.max(1, this.levelN));
+      this.levelAcc = this.levelN = 0;
+      this.lastMeter = now;
+      this.set({ level: Math.min(1, Math.sqrt(rms) * 3), gate: Math.min(1, Math.sqrt(an.noiseRms * 2.5) * 3) });
     }
 
-    if (rising && now - this.lastOnset > MIN_ONSET_GAP_MS && !this.pendingAnalysis) {
-      this.lastOnset = now;
-      this.preOnsetSpectrum = this.lastSpectrum;
-      this.peakRms = rms;
-      this.pendingAnalysis = now + ANALYZE_DELAY_MS;
-    }
-    if (this.pendingAnalysis) this.peakRms = Math.max(this.peakRms, rms);
-    if (this.pendingAnalysis && now >= this.pendingAnalysis) {
-      this.pendingAnalysis = 0;
-      this.analysePoly(now);
-    } else if (now - this.lastOnset > 40) {
-      // Keep a recent "before" spectrum (cheap enough every ~100 ms).
-      if (!this.lastSpectrum || now - this.lastEmit > 100) {
-        this.lastSpectrum = magnitudeSpectrum(this.buf.slice());
-        this.lastEmit = now;
+    if (!events.length) return;
+    // Real start time of each note: the analyser knows how many samples ago it began.
+    const baseLatency = (ctx.baseLatency || 0) * 1000;
+    const ons: number[] = [];
+    for (const e of events) {
+      const ago = ((an.total - e.sample) / an.opts.sampleRate) * 1000;
+      const time = now - ago - baseLatency - this.config.latencyMs;
+      if (e.type === 'on') {
+        if (this.heldNotes.has(e.pitch)) inputBus.noteOff(e.pitch, 'mic');
+        inputBus.emit({ type: 'noteon', pitch: e.pitch, velocity: e.velocity, source: 'mic', time });
+        this.heldNotes.add(e.pitch);
+        ons.push(e.pitch);
+        // A mic "key" can't be held: release it shortly so a still-ringing
+        // note doesn't look like a wrong key on the keyboard.
+        const pitch = e.pitch;
+        const stamp = (this.onStamp[pitch] = now);
+        window.setTimeout(() => {
+          if (this.onStamp[pitch] === stamp && this.heldNotes.delete(pitch)) inputBus.noteOff(pitch, 'mic');
+        }, 300);
+      } else if (this.heldNotes.has(e.pitch)) {
+        inputBus.noteOff(e.pitch, 'mic');
+        this.heldNotes.delete(e.pitch);
       }
     }
-    // Release when the sound has died away.
-    if (this.held.length && rms < Math.max(gate, this.peakRms * 0.12)) this.releaseHeld();
-  }
-
-  private analysePoly(now: number) {
-    const mag = magnitudeSpectrum(this.buf.slice());
-    // Use only the energy that is new since the attack.
-    if (this.preOnsetSpectrum) {
-      const pre = this.preOnsetSpectrum;
-      for (let i = 0; i < mag.length; i++) mag[i] = Math.max(0, mag[i] - pre[i] * 0.9);
-    }
-    const sr = this.ctx!.sampleRate;
-    const expected = this.context.expected?.() ?? [];
-    const ignore = this.context.ignore?.();
-    let notes: number[];
-    if (expected.length) notes = detectGuided(mag, sr, expected, { sensitivity: this.config.sensitivity, ignore });
-    else notes = detectPolyphonic(mag, sr, 4, 0.38 / this.config.sensitivity).filter((p) => !ignore?.has(p));
-    this.lastSpectrum = null;
-    this.emit(notes, now);
-  }
-
-  private tickMono(now: number, rms: number, gate: number, rising: boolean) {
-    if (rms < gate) {
-      this.monoCandidate = { pitch: -1, frames: 0 };
-      if (this.held.length && rms < gate * 0.8) this.releaseHeld();
-      return;
-    }
-    const frame = this.buf.subarray(FFT_SIZE - YIN_SIZE);
-    const r = yin(frame, this.ctx!.sampleRate, 0.2);
-    if (!r || r.clarity < 0.8) return;
-    const p = freqToNearestPitch(r.freq);
-    if (p < MIC_MIN || p > MIC_MAX) return;
-    if (p === this.monoCandidate.pitch) this.monoCandidate.frames++;
-    else this.monoCandidate = { pitch: p, frames: 1 };
-    const isNew = this.held[0] !== p || (rising && now - this.lastOnset > MIN_ONSET_GAP_MS);
-    if (this.monoCandidate.frames >= 2 && isNew) {
-      if (this.context.ignore?.().has(p)) return;
-      this.lastOnset = now;
-      this.peakRms = rms;
-      this.emit([p], now);
-    }
-  }
-
-  private emit(notes: number[], now: number) {
-    this.releaseHeld();
-    const vel = Math.max(30, Math.min(120, Math.round(Math.sqrt(this.peakRms) * 300)));
-    const time = now - this.config.latencyMs;
-    for (const p of notes) {
-      inputBus.emit({ type: 'noteon', pitch: p, velocity: vel, source: 'mic', time });
-      this.held.push(p);
-    }
-    if (notes.length) this.set({ lastNotes: notes });
-  }
-
-  private releaseHeld() {
-    for (const p of this.held) inputBus.noteOff(p, 'mic');
-    this.held = [];
+    if (ons.length) this.set({ lastNotes: ons });
   }
 }
 
