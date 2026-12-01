@@ -15,7 +15,7 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 export class FallingNotesScene implements Scene {
   constructor(
     private engine: PracticeEngine,
-    private opts: () => { naming: NoteNaming; labels: boolean },
+    private opts: () => { naming: NoteNaming; labels: boolean; pedalDown: boolean; pedalText: [string, string] },
   ) {}
 
   keyHints() {
@@ -69,17 +69,41 @@ export class FallingNotesScene implements Scene {
       ctx.fillText(String(i + 1), 6, y - 4);
     });
 
-    // Pedal lane (right edge).
+    // Pedal lane (right edge). When practising the pedal it is wider and
+    // coloured by result: green = done right, red = missed.
+    const checking = e.pedalChecked;
+    const laneW = checking ? 10 : 6;
     for (let i = 0; i < e.song.pedal.length; i++) {
       const p = e.song.pedal[i];
       if (!p.down) continue;
       const end = e.song.pedal[i + 1]?.time ?? e.song.duration;
-      if (end < t || p.time > top) continue;
+      if (end < t - 0.5 || p.time > top) continue;
       const y0 = yOf(p.time);
       const y1 = yOf(end);
-      ctx.fillStyle = 'rgba(160,160,170,0.28)';
-      rr(ctx, v.width - 10, y1, 6, y0 - y1, 3);
+      const res = e.pedalResults[i];
+      ctx.fillStyle = !checking ? 'rgba(160,160,170,0.28)' : res === 1 ? c.ok : res === 2 ? c.bad : c.right;
+      ctx.globalAlpha = checking ? (res === 0 ? 0.7 : 0.5) : 1;
+      rr(ctx, v.width - laneW - 4, y1, laneW, y0 - y1, 4);
       ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (checking) {
+      // Live indicator: what the song wants vs what your foot does.
+      const want = e.expectedPedal();
+      const { pedalDown, pedalText } = this.opts();
+      ctx.fillStyle = want === pedalDown ? c.ok : c.bad;
+      ctx.globalAlpha = 0.9;
+      rr(ctx, v.width - laneW - 6, H - 8, laneW + 4, 8, 3);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      const next = e.nextPedalChange();
+      if (next && next.inSec >= -0.05 && next.inSec < 0.7) {
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = c.right;
+        ctx.fillText(next.down ? pedalText[0] : pedalText[1], v.width - laneW - 12, Math.max(16, yOf(e.time + next.inSec * e.opts.speed) - 4));
+        ctx.textAlign = 'center';
+      }
     }
 
     // Notes.
@@ -102,6 +126,7 @@ export class FallingNotesScene implements Scene {
       let color = n.hand === 'L' ? c.left : c.right;
       let alpha = 1;
       if (!active) alpha = e.opts.mode === 'listen' ? 0.85 : 0.22;
+      else if (e.opts.dynamics) alpha = 0.35 + 0.65 * Math.min(1, n.velocity / 110);
       if (res === R.Hit || res === R.Late) alpha = 0.35;
       if (res === R.Missed) color = c.bad;
       ctx.globalAlpha = alpha;
@@ -115,7 +140,7 @@ export class FallingNotesScene implements Scene {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (labels && w >= 13 && h >= 16 && alpha > 0.5) {
+      if (labels && w >= 13 && h >= 16 && (alpha > 0.5 || (active && e.opts.dynamics && res === R.Pending))) {
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.font = `600 ${Math.min(12, w * 0.5)}px system-ui, sans-serif`;
         ctx.fillText(noteName(n.pitch, naming, false), x + w / 2, y0 - 5);

@@ -1,6 +1,7 @@
 import { pitchToFrequency } from '../core/notes';
 
 interface Voice {
+  startedAt: number;
   gain: GainNode;
   oscs: OscillatorNode[];
   released: boolean;
@@ -77,7 +78,7 @@ class Synth {
       return o;
     });
     filter.connect(gain).connect(this.master!);
-    this.voices.set(key, { gain, oscs, released: false });
+    this.voices.set(key, { startedAt: t, gain, oscs, released: false });
   }
 
   noteOff(pitch: number, key = `live:${pitch}`, when = 0) {
@@ -107,6 +108,35 @@ class Synth {
     // stop() removed the voice from the map immediately; that's fine, the
     // scheduled envelope still runs. Keep map clean.
   }
+
+  /** Play a note now and release it after `durationSec`, honouring the sustain pedal. */
+  playHeld(pitch: number, velocity: number, durationSec: number, key: string) {
+    this.noteOn(pitch, velocity, key);
+    window.setTimeout(() => {
+      // Only release if this voice wasn't re-triggered meanwhile.
+      if (this.voices.get(key)?.startedAt === startedAt) this.noteOff(pitch, key);
+    }, Math.max(50, durationSec * 1000));
+    const startedAt = this.voices.get(key)?.startedAt;
+  }
+
+  /** Metronome click. level 0 = downbeat, 1 = beat, 2 = subdivision. */
+  click(level: 0 | 1 | 2 = 1, when = 0) {
+    const ctx = this.ensure();
+    const t = when > 0 ? when : ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = level === 0 ? 1760 : level === 1 ? 1320 : 990;
+    const v = (level === 0 ? 0.5 : level === 1 ? 0.32 : 0.14) * this.clickVolume;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g).connect(this.master!);
+    o.start(t);
+    o.stop(t + 0.06);
+  }
+
+  clickVolume = 1;
 
   setSustain(down: boolean) {
     this.sustain = down;

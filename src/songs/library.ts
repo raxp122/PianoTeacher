@@ -65,6 +65,18 @@ export const SPECS: SongSpec[] = [
     L: ['C3/w | C3/w | C3/w | C3/w | C3/w | C3/w | C3/h G2/h | C3/w'],
   },
   {
+    id: 'ex-legato-pedal',
+    title: 'Pedale legato / Legato pedal',
+    composer: 'Esercizio',
+    level: 1,
+    bpm: 60,
+    time: [4, 4],
+    pedal: 'bar',
+    tags: ['exercise', 'pedal'],
+    R: ['C4+E4+G4/w | C4+F4+A4/w | B3+D4+G4/w | C4+E4+G4/w | A3+C4+E4/w | A3+D4+F4/w | B3+D4+G4/w | C4+E4+G4/w'],
+    L: ['C3/w | F2/w | G2/w | C3/w | A2/w | D3/w | G2/w | C3/w'],
+  },
+  {
     id: 'pop-progression',
     title: 'Giro pop Do–Lam–Fa–Sol / Pop progression',
     composer: 'Esercizio (I–vi–IV–V)',

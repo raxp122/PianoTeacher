@@ -247,3 +247,10 @@ input[type='range'] { accent-color: var(--accent); }
 .result-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result-row a { color: var(--muted); }
 .notice a { color: var(--accent); }
+
+/* Metronome widget */
+.metro { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.beat-dots { display: flex; gap: 6px; }
+.beat-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); transition: background 60ms; }
+.beat-dots i.on { background: var(--accent); }
+.beat-dots i.down { background: var(--left); }

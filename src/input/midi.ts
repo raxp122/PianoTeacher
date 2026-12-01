@@ -98,6 +98,11 @@ class MidiManager {
     out.send([0x80 | channel, pitch, 0], performance.now() + durationMs);
   }
 
+  /** Send a control change (e.g. 64 = sustain pedal) to the piano. */
+  sendCC(controller: number, value: number, channel = 0) {
+    this.output()?.send([0xb0 | channel, controller, value]);
+  }
+
   allNotesOff() {
     const out = this.output();
     if (!out) return;
