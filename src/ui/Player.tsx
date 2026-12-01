@@ -1,0 +1,330 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { playSongNote, silenceAll } from '../audio/playback';
+import { useT } from '../i18n';
+import { inputBus } from '../input/bus';
+import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
+import { FallingNotesScene } from '../practice/scene';
+import { barAt, songRange, type Song } from '../songs/types';
+import { getStored, loadSong, updateImported, type StoredSong } from '../state/library';
+import { practicePrefs, recordRun } from '../state/practice';
+import { settings } from '../state/settings';
+import { Row, Seg, Switch } from './controls';
+import { Stage } from './Stage';
+import { TrackEditor } from './TrackEditor';
+
+function displayTitle(title: string, lang: 'it' | 'en') {
+  const p = title.split(' / ');
+  return p.length === 2 ? (lang === 'it' ? p[0] : p[1]) : title;
+}
+
+export function Player({ songId, back }: { songId: string; back: () => void }) {
+  const t = useT();
+  const [song, setSong] = useState<Song | null | undefined>(undefined);
+  const [stored, setStored] = useState<StoredSong | undefined>();
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void loadSong(songId).then((s) => alive && setSong(s));
+    void getStored(songId).then((s) => alive && setStored(s));
+    return () => { alive = false; };
+  }, [songId, version]);
+
+  if (song === undefined) return <div className="container muted">{t('loading')}</div>;
+  if (song === null) return <div className="container"><p>{t('notFound')}</p><button className="btn" onClick={back}>← {t('back')}</button></div>;
+  return (
+    <PlayerInner key={`${song.id}:${version}`} song={song} stored={stored} back={back}
+      onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }} />
+  );
+}
+
+function PlayerInner({ song, stored, back, onReimport }: {
+  song: Song;
+  stored?: StoredSong;
+  back: () => void;
+  onReimport: (o: StoredSong['options']) => Promise<void>;
+}) {
+  const t = useT();
+  const s = settings.use();
+  const [, rerender] = useReducer((x: number) => x + 1, 0);
+  const [summary, setSummary] = useState<RunSummary | null>(null);
+  const [lastErrors, setLastErrors] = useState<Record<number, number>>({});
+  const [showOpts, setShowOpts] = useState(false);
+  const [showTracks, setShowTracks] = useState(false);
+  const [loopFlash, setLoopFlash] = useState<string | null>(null);
+
+  const engine = useMemo(() => {
+    const prefs = practicePrefs.get();
+    return new PracticeEngine(song, { ...prefs, loop: null });
+  }, [song]);
+
+  // Engine callbacks (re-bound each render is fine; they read fresh state).
+  engine.events = {
+    onAutoNote: playSongNote,
+    onChange: () => scheduleRender(),
+    onFinish: (sum) => {
+      silenceAll();
+      if (engine.opts.mode === 'listen') return;
+      recordRun(song.id, sum, true);
+      setLastErrors(sum.errorsByBar);
+      setSummary(sum);
+      if (sum.nextSpeed !== sum.speed) practicePrefs.set({ speed: sum.nextSpeed });
+    },
+    onLoop: (sum) => {
+      recordRun(song.id, sum, false);
+      setLastErrors(sum.errorsByBar);
+      if (sum.nextSpeed !== sum.speed) {
+        practicePrefs.set({ speed: sum.nextSpeed });
+        setLoopFlash(`${Math.round(sum.accuracy * 100)}% → ${Math.round(sum.nextSpeed * 100)}%`);
+      } else setLoopFlash(`${Math.round(sum.accuracy * 100)}%`);
+    },
+  };
+
+  const pending = useRef(false);
+  const scheduleRender = useCallback(() => {
+    if (pending.current) return;
+    pending.current = true;
+    requestAnimationFrame(() => { pending.current = false; rerender(); });
+  }, []);
+
+  // Main loop.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      engine.update(dt);
+      acc += dt;
+      if (engine.playing && acc > 0.2) { acc = 0; rerender(); }
+    };
+    raf = requestAnimationFrame(loop);
+    const off = inputBus.subscribe((e) => {
+      if (e.type === 'noteon') engine.noteOn(e.pitch, e.time);
+    });
+    return () => { cancelAnimationFrame(raf); off(); silenceAll(); };
+  }, [engine]);
+
+  useEffect(() => {
+    if (!loopFlash) return;
+    const id = setTimeout(() => setLoopFlash(null), 1800);
+    return () => clearTimeout(id);
+  }, [loopFlash]);
+
+  const set = (patch: Partial<PracticeOptions>) => {
+    engine.setOptions(patch);
+    const { loop: _l, ...rest } = patch;
+    void _l;
+    if (Object.keys(rest).length) practicePrefs.set(rest);
+    if (!engine.playing) silenceAll();
+    rerender();
+  };
+
+  const toggle = () => {
+    setSummary(null);
+    if (engine.playing) { engine.pause(); silenceAll(); }
+    else engine.start();
+    rerender();
+  };
+  const restart = () => { setSummary(null); silenceAll(); engine.restart(); rerender(); };
+  const seekBar = (bar: number) => {
+    const b = Math.max(0, Math.min(song.bars.length - 1, bar));
+    silenceAll();
+    engine.seek(song.bars[b]);
+    rerender();
+  };
+
+  // Keyboard shortcuts.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'SELECT') return;
+      if (e.code === 'Enter') { e.preventDefault(); toggle(); }
+      else if (e.code === 'KeyR') restart();
+      else if (e.code === 'ArrowLeft') seekBar(barAt(song, Math.max(0, engine.time)) - 1);
+      else if (e.code === 'ArrowRight') seekBar(barAt(song, Math.max(0, engine.time)) + 1);
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+
+  const scene = useMemo(
+    () => new FallingNotesScene(engine, () => ({ naming: settings.get().naming, labels: settings.get().showKeyLabels })),
+    [engine],
+  );
+  const range = useMemo(() => songRange(song), [song]);
+  const o = engine.opts;
+  const curBar = barAt(song, Math.max(0, engine.time));
+
+  const loopToggle = () => {
+    if (o.loop) set({ loop: null });
+    else set({ loop: { start: curBar, end: Math.min(song.bars.length, curBar + 2) } });
+  };
+
+  const worstBars = summary
+    ? Object.entries(summary.errorsByBar).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => Number(b)).sort((a, b) => a - b)
+    : [];
+
+  const statusText = (() => {
+    if (loopFlash) return `${t('loop')} · ${loopFlash}`;
+    if (o.loop) return `${t('loop')} · ${t('bars')} ${o.loop.start + 1}–${o.loop.end}`;
+    return null;
+  })();
+
+  return (
+    <div className="player">
+      <div className="toolbar">
+        <button className="btn ghost icon" onClick={back} aria-label={t('back')}>←</button>
+        <div className="title" title={song.title}>{displayTitle(song.title, s.lang)}</div>
+        <div className="sep hide-sm" />
+        <button className="btn primary play-btn" onClick={toggle}>{engine.playing ? `❚❚ ${t('pause')}` : `▶ ${t('play')}`}</button>
+        <button className="btn icon" onClick={restart} title={t('restart')} aria-label={t('restart')}>↺</button>
+        <div className="sep hide-sm" />
+        <Seg value={o.mode} onChange={(v) => set({ mode: v })}
+          options={[['wait', t('modeWait')], ['rhythm', t('modeRhythm')], ['listen', t('modeListen')]]} />
+        <Seg value={o.hands} onChange={(v) => set({ hands: v })}
+          options={[['L', <span key="l" style={{ color: 'var(--left)' }}>{s.lang === 'it' ? 'Sx' : 'L'}</span>], ['both', t('handBoth')], ['R', <span key="r" style={{ color: 'var(--accent)' }}>{s.lang === 'it' ? 'Dx' : 'R'}</span>]]} />
+        <div className="speed" title={t('speed')}>
+          <span className="muted small hide-sm">{t('speed')}</span>
+          <input type="range" min={0.25} max={1.5} step={0.05} value={o.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
+          <b>{Math.round(o.speed * 100)}%</b>
+        </div>
+        <button className="btn" aria-pressed={!!o.loop} onClick={loopToggle} style={o.loop ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
+          ⟲ {o.loop ? t('loopOff') : t('loopSet')}
+        </button>
+        <div className="spacer" />
+        {stored && <button className="btn" onClick={() => setShowTracks(true)}>{t('trackEditor')}</button>}
+        <div className="popover-wrap">
+          <button className="btn" onClick={() => setShowOpts((v) => !v)} aria-expanded={showOpts}>⚙ {t('options')}</button>
+          {showOpts && (
+            <div className="popover">
+              <Row label={t('autoTempo')} help={t('autoTempoHelp')}>
+                <Switch checked={o.autoTempo} onChange={(v) => set({ autoTempo: v })} />
+              </Row>
+              <Row label={t('otherHand')}>
+                <Seg value={o.otherHand} onChange={(v) => set({ otherHand: v })} options={[['auto', t('otherAuto')], ['mute', t('otherMute')]]} />
+              </Row>
+              <Row label={t('chordMode')}>
+                <Seg value={o.chordMode} onChange={(v) => set({ chordMode: v })} options={[['together', t('chordTogether')], ['any', t('chordAny')]]} />
+              </Row>
+              {o.chordMode === 'together' && (
+                <Row label={<>{t('chordTolerance')} <b>{o.chordToleranceMs} ms</b></>}>
+                  <input type="range" min={60} max={600} step={20} value={o.chordToleranceMs} onChange={(e) => set({ chordToleranceMs: Number(e.target.value) })} />
+                </Row>
+              )}
+              <Row label={t('stopOnError')}>
+                <Switch checked={o.stopOnError} onChange={(v) => set({ stopOnError: v })} />
+              </Row>
+              <Row label={<>{t('hitWindow')} <b>±{o.hitWindowMs} ms</b></>}>
+                <input type="range" min={80} max={400} step={20} value={o.hitWindowMs} onChange={(e) => set({ hitWindowMs: Number(e.target.value) })} />
+              </Row>
+              <div className="row muted small">{t('shortcuts')}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Timeline song={song} engine={engine} errors={lastErrors} onSeek={seekBar}
+        onLoop={(a, b) => set({ loop: { start: a, end: b } })} />
+
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
+        {statusText && <div className="status"><span className="chip on"><span className="dot" />{statusText}</span></div>}
+        {!statusText && !engine.playing && !summary && (
+          <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
+        )}
+        <Stage range={range} scene={scene} naming={s.naming} labels={s.showKeyLabels} />
+        {summary && (
+          <div className="overlay">
+            <div className="modal">
+              <h3>{t('resultTitle')}</h3>
+              <div className="big-score">{Math.round(summary.accuracy * 100)}%</div>
+              <div className="muted small">{t('accuracy')} · {t('speed')} {Math.round(summary.speed * 100)}%</div>
+              <div className="stat-row">
+                <div className="stat"><b style={{ color: 'var(--ok)' }}>{summary.hits}</b><span>{t('hits')}</span></div>
+                <div className="stat"><b>{summary.missed}</b><span>{t('missed')}</span></div>
+                <div className="stat"><b style={{ color: summary.wrong ? 'var(--bad)' : undefined }}>{summary.wrong}</b><span>{t('wrong')}</span></div>
+              </div>
+              {summary.timingMs !== null && <p className="small muted">{t('timing')}: <b>{Math.round(summary.timingMs)} ms</b></p>}
+              {summary.nextSpeed !== summary.speed && (
+                <p className="small">{summary.nextSpeed > summary.speed ? t('nextSpeedUp') : t('nextSpeedDown')}: <b>{Math.round(summary.nextSpeed * 100)}%</b></p>
+              )}
+              {worstBars.length > 0 && (
+                <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
+              )}
+              <div className="modal-actions">
+                {worstBars.length > 0 && (
+                  <button className="btn" onClick={() => {
+                    setSummary(null);
+                    set({ loop: { start: Math.max(0, worstBars[0] - 0), end: Math.min(song.bars.length, worstBars[worstBars.length - 1] + 1) } });
+                    engine.start();
+                    rerender();
+                  }}>{t('practiceThese')}</button>
+                )}
+                <button className="btn" onClick={() => setSummary(null)}>{t('close')}</button>
+                <button className="btn primary" onClick={restart}>{t('again')}</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {showTracks && stored && (
+        <TrackEditor stored={stored} onClose={() => setShowTracks(false)} onSave={(opts) => { setShowTracks(false); void onReimport(opts); }} />
+      )}
+    </div>
+  );
+}
+
+/** Bar strip: click to jump, drag across bars to set an A-B loop. Shows error heat. */
+function Timeline({ song, engine, errors, onSeek, onLoop }: {
+  song: Song;
+  engine: PracticeEngine;
+  errors: Record<number, number>;
+  onSeek: (bar: number) => void;
+  onLoop: (start: number, end: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<[number, number] | null>(null);
+  const n = song.bars.length;
+  const barFromX = (clientX: number) => {
+    const r = ref.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(n - 1, Math.floor(((clientX - r.left) / r.width) * n)));
+  };
+  const loop = engine.opts.loop;
+  const sel = drag ? [Math.min(...drag), Math.max(...drag) + 1] : loop ? [loop.start, loop.end] : null;
+  // Map time to a position consistent with bar cells (bars can have different lengths).
+  const cur = barAt(song, Math.max(0, engine.time));
+  const barStart = song.bars[cur];
+  const barEnd = song.bars[cur + 1] ?? song.duration;
+  const frac = barEnd > barStart ? (Math.max(0, engine.time) - barStart) / (barEnd - barStart) : 0;
+  const headPct = engine.time <= 0 ? 0 : ((cur + Math.min(1, frac)) / n) * 100;
+  return (
+    <div
+      ref={ref}
+      className="timeline"
+      onPointerDown={(e) => {
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        const b = barFromX(e.clientX);
+        setDrag([b, b]);
+      }}
+      onPointerMove={(e) => drag && setDrag([drag[0], barFromX(e.clientX)])}
+      onPointerUp={() => {
+        if (!drag) return;
+        const [a, b] = drag;
+        setDrag(null);
+        if (a === b) onSeek(a);
+        else onLoop(Math.min(a, b), Math.max(a, b) + 1);
+      }}
+    >
+      <div className="bars">
+        {song.bars.map((_, i) => {
+          const err = errors[i] ?? 0;
+          const cls = sel && i >= sel[0] && i < sel[1] ? 'sel' : err >= 3 ? 'err2' : err > 0 ? 'err1' : '';
+          return <div key={i} className={cls} />;
+        })}
+      </div>
+      <div className="head" style={{ left: `${headPct}%` }} />
+    </div>
+  );
+}

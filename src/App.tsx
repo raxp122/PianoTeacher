@@ -7,12 +7,14 @@ import { midi } from './input/midi';
 import { settings } from './state/settings';
 import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
+import { Library } from './ui/Library';
+import { Player } from './ui/Player';
 import { SettingsPage } from './ui/SettingsPage';
 
-type Route = 'free' | 'settings';
+type Route = string;
 
 function useRoute(): [Route, (r: Route) => void] {
-  const read = () => (location.hash.replace('#/', '') || 'free') as Route;
+  const read = () => location.hash.replace('#/', '') || 'library';
   const [route, setRoute] = useState<Route>(read);
   useEffect(() => {
     const on = () => setRoute(read());
@@ -73,6 +75,7 @@ export function App() {
   const t = useT();
   const [route, go] = useRoute();
   const tabs: [Route, string][] = [
+    ['library', t('navLibrary')],
     ['free', t('navFree')],
     ['settings', t('navSettings')],
   ];
@@ -82,13 +85,15 @@ export function App() {
         <div className="brand"><div className="brand-dot" /><span>PianoTeacher</span></div>
         <nav className="nav">
           {tabs.map(([r, label]) => (
-            <button key={r} aria-current={route === r} onClick={() => go(r)}>{label}</button>
+            <button key={r} aria-current={route === r || (r === 'library' && route.startsWith('play/'))} onClick={() => go(r)}>{label}</button>
           ))}
         </nav>
         <div className="spacer" />
         <MidiChip />
       </header>
       <main className="page">
+        {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
+        {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}
       </main>

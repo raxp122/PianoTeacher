@@ -1,0 +1,149 @@
+import { noteName, type NoteNaming } from '../core/notes';
+import type { Hand } from '../songs/types';
+import type { Scene, StageView } from '../ui/Stage';
+import { R, type PracticeEngine } from './engine';
+
+/** Seconds of real time visible above the keyboard. */
+const VISIBLE_SEC = 2.6;
+
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, rad);
+}
+
+export class FallingNotesScene implements Scene {
+  constructor(
+    private engine: PracticeEngine,
+    private opts: () => { naming: NoteNaming; labels: boolean },
+  ) {}
+
+  keyHints() {
+    return this.engine.hints();
+  }
+
+  autoKeys() {
+    const m = new Map<number, Hand>();
+    const e = this.engine;
+    const t = e.time;
+    const notes = e.song.notes;
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i];
+      if (n.time > t) break;
+      if (e.results[i] === R.Auto && n.time + n.duration > t && (e.opts.mode === 'listen' || e.opts.otherHand === 'auto')) m.set(n.pitch, n.hand);
+    }
+    return m;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, v: StageView) {
+    const e = this.engine;
+    const { naming, labels } = this.opts();
+    const H = v.noteAreaHeight;
+    const pps = H / (VISIBLE_SEC * e.opts.speed); // px per song-second
+    const t = e.time;
+    const top = t + H / pps;
+    const c = v.colors;
+    const yOf = (time: number) => H - (time - t) * pps;
+
+    // Octave guides (C lines) for orientation.
+    ctx.fillStyle = c.line;
+    for (const k of v.keys) if (k.pitch % 12 === 0) ctx.fillRect(Math.round(k.x), 0, 1, H);
+
+    // Loop region.
+    if (e.opts.loop) {
+      const y1 = yOf(e.loopEnd());
+      const y0 = yOf(e.loopStart());
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      ctx.fillRect(0, Math.max(0, y1), v.width, Math.min(H, y0) - Math.max(0, y1));
+    }
+
+    // Bar lines with numbers.
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    e.song.bars.forEach((b, i) => {
+      if (b < t - 0.5 || b > top) return;
+      const y = Math.round(yOf(b)) + 0.5;
+      ctx.fillStyle = c.line;
+      ctx.fillRect(0, y, v.width, 1);
+      ctx.fillStyle = c.muted;
+      ctx.fillText(String(i + 1), 6, y - 4);
+    });
+
+    // Pedal lane (right edge).
+    for (let i = 0; i < e.song.pedal.length; i++) {
+      const p = e.song.pedal[i];
+      if (!p.down) continue;
+      const end = e.song.pedal[i + 1]?.time ?? e.song.duration;
+      if (end < t || p.time > top) continue;
+      const y0 = yOf(p.time);
+      const y1 = yOf(end);
+      ctx.fillStyle = 'rgba(160,160,170,0.28)';
+      rr(ctx, v.width - 10, y1, 6, y0 - y1, 3);
+      ctx.fill();
+    }
+
+    // Notes.
+    const notes = e.song.notes;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i];
+      if (n.time > top) break;
+      if (n.time + n.duration < t - 0.3) continue;
+      const k = v.keyMap.get(n.pitch);
+      if (!k) continue;
+      const y0 = yOf(n.time);
+      const y1 = yOf(n.time + n.duration);
+      const h = Math.max(6, y0 - y1);
+      const pad = k.black ? 1 : 2;
+      const x = k.x + pad;
+      const w = k.w - pad * 2;
+      const active = e.isActive(n);
+      const res = e.results[i];
+      let color = n.hand === 'L' ? c.left : c.right;
+      let alpha = 1;
+      if (!active) alpha = e.opts.mode === 'listen' ? 0.85 : 0.22;
+      if (res === R.Hit || res === R.Late) alpha = 0.35;
+      if (res === R.Missed) color = c.bad;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      rr(ctx, x, y0 - h, w, h, 5);
+      ctx.fill();
+      if (res === R.Hit) {
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = c.ok;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (labels && w >= 13 && h >= 16 && alpha > 0.5) {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = `600 ${Math.min(12, w * 0.5)}px system-ui, sans-serif`;
+        ctx.fillText(noteName(n.pitch, naming, false), x + w / 2, y0 - 5);
+        if (n.finger && h >= 34) {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y0 - h + 11, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = `700 11px system-ui, sans-serif`;
+          ctx.fillText(String(n.finger), x + w / 2, y0 - h + 15);
+        }
+      }
+    }
+
+    // "Now" line glow.
+    const g = ctx.createLinearGradient(0, H - 24, 0, H);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(255,255,255,0.07)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, H - 24, v.width, 24);
+
+    // Count-in / waiting hint.
+    if (e.playing && t < e.loopStart()) {
+      const secs = Math.ceil((e.loopStart() - t) / e.opts.speed);
+      ctx.fillStyle = c.muted;
+      ctx.font = '600 40px system-ui, sans-serif';
+      ctx.fillText(String(secs), v.width / 2, H / 2);
+    }
+  }
+}
