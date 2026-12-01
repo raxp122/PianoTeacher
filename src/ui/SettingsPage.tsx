@@ -76,6 +76,9 @@ export function SettingsPage() {
           <Seg value={s.playbackTarget} onChange={(v) => set({ playbackTarget: v })}
             options={[['app', t('targetApp')], ['piano', t('targetPiano')], ['both', t('targetBoth')]]} />
         </Row>
+        <Row label={t('keepAwake')} help={t('keepAwakeHelp')}>
+          <Switch checked={s.keepAwake} onChange={(v) => set({ keepAwake: v })} />
+        </Row>
         <Row label={t('volume')}>
           <input type="range" min={0} max={1} step={0.05} value={s.volume}
             onChange={(e) => set({ volume: Number(e.target.value) })}
