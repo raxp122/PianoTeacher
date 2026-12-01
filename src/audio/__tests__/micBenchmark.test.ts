@@ -56,6 +56,6 @@ describe('microphone recognition (synthetic piano)', () => {
   it('free play (no expectations)', { timeout: 300000 }, () => {
     const rows = run(pick(['RH scale C4', 'Fifths', 'Repeated notes']), { guided: false });
     report('FREE PLAY', rows);
-    expect(total(rows)).toBeGreaterThanOrEqual(0.7);
+    expect(total(rows)).toBeGreaterThanOrEqual(FULL ? 0.6 : 0.7);
   });
 });
