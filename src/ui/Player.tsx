@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { playSongNote, silenceAll } from '../audio/playback';
+import { autoPedal, playSongNote, silenceAll } from '../audio/playback';
+import { synth } from '../audio/synth';
 import { useT } from '../i18n';
 import { inputBus } from '../input/bus';
 import { mic } from '../input/mic';
@@ -53,6 +54,8 @@ function PlayerInner({ song, stored, back, onReimport }: {
   const [showOpts, setShowOpts] = useState(false);
   const [showTracks, setShowTracks] = useState(false);
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+  const flash = (text: string, tone: 'ok' | 'warn') => setFeedback({ text, tone });
 
   const engine = useMemo(() => {
     const prefs = practicePrefs.get();
@@ -65,6 +68,13 @@ function PlayerInner({ song, stored, back, onReimport }: {
   // Engine callbacks (re-bound each render is fine; they read fresh state).
   engine.events = {
     onAutoNote: playSongNote,
+    onAutoPedal: autoPedal,
+    onBeat: (b) => synth.click(b.level),
+    onPedal: (ok) => flash(ok ? t('pedalOk') : t('pedalMissed'), ok ? 'ok' : 'warn'),
+    onDynamics: (d) => {
+      if (d > 22) flash(t('dynSofter'), 'warn');
+      else if (d < -22) flash(t('dynLouder'), 'warn');
+    },
     onChange: () => scheduleRender(),
     onFinish: (sum) => {
       silenceAll();
@@ -92,7 +102,12 @@ function PlayerInner({ song, stored, back, onReimport }: {
   }, []);
 
   const scene = useMemo(
-    () => new FallingNotesScene(engine, () => ({ naming: settings.get().naming, labels: settings.get().showKeyLabels })),
+    () => new FallingNotesScene(engine, () => ({
+      naming: settings.get().naming,
+      labels: settings.get().showKeyLabels,
+      pedalDown: inputBus.pedalDown,
+      pedalText: [t('pedalDown'), t('pedalUp')],
+    })),
     [engine],
   );
 
@@ -111,7 +126,10 @@ function PlayerInner({ song, stored, back, onReimport }: {
     };
     raf = requestAnimationFrame(loop);
     const off = inputBus.subscribe((e) => {
-      if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), Math.max(0, performance.now() - e.time));
+      const age = Math.max(0, performance.now() - e.time);
+      // Velocity is only meaningful from a real MIDI keyboard.
+      if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
+      else if (e.type === 'pedal') engine.pedal(e.down, age);
     });
     return () => { cancelAnimationFrame(raf); off(); silenceAll(); };
   }, [engine]);
@@ -129,6 +147,12 @@ function PlayerInner({ song, stored, back, onReimport }: {
     });
     return () => mic.clearContext();
   }, [engine]);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const id = setTimeout(() => setFeedback(null), 900);
+    return () => clearTimeout(id);
+  }, [feedback]);
 
   useEffect(() => {
     if (!loopFlash) return;
@@ -187,6 +211,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
     : [];
 
   const statusText = (() => {
+    if (feedback) return feedback.text;
     if (loopFlash) return `${t('loop')} · ${loopFlash}`;
     if (o.loop) return `${t('loop')} · ${t('bars')} ${o.loop.start + 1}–${o.loop.end}`;
     return null;
@@ -210,6 +235,13 @@ function PlayerInner({ song, stored, back, onReimport }: {
           <input type="range" min={0.25} max={1.5} step={0.05} value={o.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
           <b>{Math.round(o.speed * 100)}%</b>
         </div>
+        <button className="btn icon" aria-pressed={o.metronome !== 'off'} title={t('metronome')} aria-label={t('metronome')}
+          onClick={() => set({ metronome: o.metronome === 'off' ? 'beat' : 'off' })}
+          style={o.metronome !== 'off' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 3h6l4 18H5L9 3z" /><path d="M12 15l5-8" />
+          </svg>
+        </button>
         <button className="btn" aria-pressed={!!o.loop} onClick={loopToggle} style={o.loop ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
           ⟲ {o.loop ? t('loopOff') : t('loopSet')}
         </button>
@@ -219,6 +251,20 @@ function PlayerInner({ song, stored, back, onReimport }: {
           <button className="btn" onClick={() => setShowOpts((v) => !v)} aria-expanded={showOpts}>⚙ {t('options')}</button>
           {showOpts && (
             <div className="popover">
+              <Row label={t('metronome')}>
+                <Seg value={o.metronome} onChange={(v) => set({ metronome: v })} options={[['off', 'Off'], ['beat', t('metroBeat')], ['sub', t('metroSub')]]} />
+              </Row>
+              {o.metronome !== 'off' && (
+                <Row label={t('countIn')}>
+                  <Switch checked={o.countIn} onChange={(v) => set({ countIn: v })} />
+                </Row>
+              )}
+              <Row label={t('pedalCheck')} help={song.pedal.length ? t('pedalTip') : t('pedalNone')}>
+                <Switch checked={o.pedalCheck && song.pedal.length > 0} onChange={(v) => set({ pedalCheck: v })} />
+              </Row>
+              <Row label={t('dynamics')} help={t('dynamicsHelp')}>
+                <Switch checked={o.dynamics} onChange={(v) => set({ dynamics: v })} />
+              </Row>
               <Row label={t('autoTempo')} help={t('autoTempoHelp')}>
                 <Switch checked={o.autoTempo} onChange={(v) => set({ autoTempo: v })} />
               </Row>
@@ -252,7 +298,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
         onLoop={(a, b) => set({ loop: { start: a, end: b } })} />
 
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
-        {statusText && <div className="status"><span className="chip on"><span className="dot" />{statusText}</span></div>}
+        {statusText && <div className="status"><span className={`chip ${feedback?.tone === 'warn' ? 'warn' : 'on'}`}><span className="dot" />{statusText}</span></div>}
         {!statusText && !engine.playing && !summary && (
           <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
         )}
@@ -269,6 +315,10 @@ function PlayerInner({ song, stored, back, onReimport }: {
                 <div className="stat"><b style={{ color: summary.wrong ? 'var(--bad)' : undefined }}>{summary.wrong}</b><span>{t('wrong')}</span></div>
               </div>
               {summary.timingMs !== null && <p className="small muted">{t('timing')}: <b>{Math.round(summary.timingMs)} ms</b></p>}
+              {summary.pedal && (
+                <p className="small">{t('pedal')}: <b>{summary.pedal.ok}/{summary.pedal.ok + summary.pedal.missed}</b> {t('pedalChangesOk')}</p>
+              )}
+              {summary.dynamics !== null && <p className="small">{t('dynamics')}: <b>{Math.round(summary.dynamics * 100)}%</b> {t('dynamicsOkShare')}</p>}
               {summary.nextSpeed !== summary.speed && (
                 <p className="small">{summary.nextSpeed > summary.speed ? t('nextSpeedUp') : t('nextSpeedDown')}: <b>{Math.round(summary.nextSpeed * 100)}%</b></p>
               )}

@@ -166,3 +166,69 @@ describe('wait mode flow', () => {
     expect(played).toEqual([48]);
   });
 });
+
+import { computeBeats } from '../engine';
+import { builtinSongs } from '../../songs/library';
+
+describe('metronome', () => {
+  it('builds a beat grid', () => {
+    const beats = computeBeats(song).filter((b) => b.level < 2);
+    expect(beats.slice(0, 5).map((b) => [b.time, b.level])).toEqual([[0, 0], [1, 1], [2, 1], [3, 1], [4, 0]]);
+  });
+  it('handles a pickup bar (Für Elise)', () => {
+    const fe = builtinSongs().find((s) => s.id === 'fur-elise')!;
+    const beats = computeBeats(fe).filter((b) => b.level < 2);
+    expect(beats[0].level).toBe(1); // pickup is not a downbeat
+    expect(beats[1].time).toBeCloseTo(fe.bars[1]);
+    expect(beats[1].level).toBe(0);
+  });
+  it('clicks a bar of count-in then the beats', () => {
+    const ticks: number[] = [];
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'L', mode: 'rhythm', metronome: 'beat', countIn: true },
+      { onBeat: (b) => ticks.push(b.level) });
+    e.start();
+    expect(e.time).toBe(-4);
+    run(e, 6);
+    expect(ticks).toEqual([0, 1, 1, 1, 0, 1, 1]);
+  });
+});
+
+describe('pedal', () => {
+  const ped = buildSong({ id: 'p', title: 'p', level: 1, bpm: 60, time: [4, 4], pedal: 'bar', R: ['C4/w | C4/w'], L: ['C3/w | C3/w'] });
+
+  it('scores pedal changes', () => {
+    const onPedal = vi.fn();
+    const e = new PracticeEngine(ped, { ...defaultOptions(), mode: 'rhythm', speed: 1, leadIn: 0, pedalCheck: true }, { onPedal });
+    e.start();
+    run(e, 0.1); e.pedal(true);      // mark at 0.08: ok
+    run(e, 3.9); e.pedal(false);     // mark at 3.97: ok
+    run(e, 0.2);                     // mark at 4.08 (down): missed
+    run(e, 4);
+    const s = e.liveStats();
+    expect(e.pedalResults[0]).toBe(1);
+    expect(e.pedalResults[1]).toBe(1);
+    expect(e.pedalResults[2]).toBe(2);
+    expect(s.pedal!.ok).toBe(2);
+    expect(onPedal).toHaveBeenCalledWith(true);
+  });
+
+  it('does the pedal for you when not practising it', () => {
+    const auto: boolean[] = [];
+    const e = new PracticeEngine(ped, { ...defaultOptions(), mode: 'listen', speed: 1, leadIn: 0 }, { onAutoPedal: (d) => auto.push(d) });
+    e.start();
+    run(e, 5);
+    expect(auto).toEqual([false, true, false, true]);
+  });
+});
+
+describe('dynamics', () => {
+  it('reports how hard you played', () => {
+    const diffs: number[] = [];
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R', dynamics: true }, { onDynamics: (d) => diffs.push(d) });
+    e.start();
+    run(e, 2);
+    e.noteOn(60, now, 0, 120);
+    expect(diffs).toEqual([40]);
+    expect(e.liveStats().dynamics).toBe(0);
+  });
+});

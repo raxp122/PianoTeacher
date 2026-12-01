@@ -37,12 +37,12 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - Accompaniment played by the app is ignored by the mic (headphones still recommended).
 - Later: optional ML model (basic-pitch) for better blind chord detection.
 
-## Fase 5 — Allenamento avanzato 🚧 (next)
-- Sustain pedal training: pedal lane in the falling view, "legato pedal" exercises (press after the note, release+repress on chord change), check down/up timing.
-- Dynamics (velocity) targets and feedback.
-- Metronome with subdivisions, count-in.
-- Latency calibration for MIDI and audio.
-- Recording + playback, export to MIDI.
+## Fase 5 — Allenamento avanzato 🚧
+- ✅ Metronome in practice (beats / subdivisions, follows the song's bars and tempo, pickup bars) with one-bar count-in; standalone metronome in Free play.
+- ✅ Sustain pedal training: pedal lane coloured by result, "pedal down/up" cues, live foot-vs-song indicator, score in the summary, "legato pedal" exercise. When not practising it, the app does the pedal itself (app sound and piano via MIDI CC64).
+- ✅ Dynamics (velocity) check with "louder/softer" feedback (MIDI cable).
+- ⏳ Recording + playback, export to MIDI.
+- ⏳ Latency calibration helper.
 
 ## Fase 6 — Spartito
 - Staff view (treble + bass) synchronized with playback (VexFlow / OpenSheetMusicDisplay).

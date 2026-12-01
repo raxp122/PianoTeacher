@@ -3,6 +3,7 @@ import { noteName, PIANO_MAX, PIANO_MIN } from '../core/notes';
 import { useT } from '../i18n';
 import { settings } from '../state/settings';
 import { useHeld } from '../state/useHeld';
+import { MetronomeWidget } from './MetronomeWidget';
 import { Stage } from './Stage';
 
 export function FreePlay() {
@@ -34,6 +35,7 @@ export function FreePlay() {
         <div style={{ marginTop: 12 }}>
           <span className={`pedal-ind ${pedal ? 'on' : ''}`}><i />{t('pedal')}</span>
         </div>
+        <MetronomeWidget />
         <p className="muted small" style={{ maxWidth: 560, margin: '16px auto 0' }}>{t('freeHint')}</p>
       </div>
       <div className="free-stage" style={{ display: 'flex' }}>

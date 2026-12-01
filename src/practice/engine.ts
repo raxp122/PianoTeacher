@@ -29,6 +29,14 @@ export interface PracticeOptions {
    * doesn't come, the song stops and glides back to it. 0 = stop exactly.
    */
   flowMs: number;
+  /** Metronome clicks: off, on beats, or beats + subdivisions (eighths). */
+  metronome: 'off' | 'beat' | 'sub';
+  /** One bar of count-in clicks before starting (with the metronome on). */
+  countIn: boolean;
+  /** Score the sustain pedal against the song's pedal marks. */
+  pedalCheck: boolean;
+  /** Score how hard you play compared to the song (velocity). */
+  dynamics: boolean;
 }
 
 export const defaultOptions = (): PracticeOptions => ({
@@ -46,6 +54,10 @@ export const defaultOptions = (): PracticeOptions => ({
   loop: null,
   leadIn: 1.5,
   flowMs: 350,
+  metronome: 'off',
+  countIn: true,
+  pedalCheck: false,
+  dynamics: false,
 });
 
 export const R = {
@@ -74,7 +86,22 @@ export interface RunSummary {
   nextSpeed: number;
   errorsByBar: Record<number, number>;
   durationSec: number;
+  /** Pedal changes done right / missed (null when not checked). */
+  pedal: { ok: number; missed: number } | null;
+  /** Share of notes played with roughly the right strength (null when off). */
+  dynamics: number | null;
 }
+
+export interface Beat {
+  time: number;
+  /** 0 = downbeat, 1 = beat, 2 = subdivision */
+  level: 0 | 1 | 2;
+}
+
+/** Pedal tolerance (real seconds) around each pedal mark. */
+const PEDAL_TOL = 0.4;
+/** Velocity difference still counted as "right dynamics". */
+const DYN_TOL = 22;
 
 export interface EngineEvents {
   /** The app should sound this note (other hand / listen mode). */
@@ -82,6 +109,14 @@ export interface EngineEvents {
   onFinish?: (s: RunSummary) => void;
   onLoop?: (s: RunSummary) => void;
   onChange?: () => void;
+  /** Metronome tick. */
+  onBeat?: (b: Beat) => void;
+  /** The app does the pedal (listen mode, or when you are not practising it). */
+  onAutoPedal?: (down: boolean) => void;
+  /** Feedback after a note: positive = played too hard, negative = too soft. */
+  onDynamics?: (diff: number) => void;
+  /** Feedback on a pedal change: right or missed. */
+  onPedal?: (ok: boolean) => void;
 }
 
 const CHORD_WINDOW = 0.03; // seconds: notes closer than this form one step
@@ -106,17 +141,52 @@ export class PracticeEngine {
   private runStart = 0;
   /** Last wrong note, for UI feedback. */
   lastWrong: { pitch: number; at: number } | null = null;
+  /** Beat grid of the song (without count-in). */
+  readonly beats: Beat[];
+  private countInBeats: Beat[] = [];
+  private lastBeat = -Infinity;
+  private beatIdx = 0;
+  /** Per song pedal event: 0 pending, 1 ok, 2 missed. */
+  pedalResults: Uint8Array;
+  private pedalIdx = 0;
+  private autoPedalIdx = 0;
+  private userPedal: { t: number; down: boolean; used: boolean }[] = [];
 
   constructor(song: Song, opts: PracticeOptions, events: EngineEvents = {}) {
     this.song = song;
     this.opts = { ...opts };
     this.events = events;
     this.results = new Uint8Array(song.notes.length);
+    this.pedalResults = new Uint8Array(song.pedal.length);
+    this.beats = computeBeats(song);
     this.rebuild();
   }
 
+  get pedalChecked() {
+    return this.opts.pedalCheck && this.opts.mode !== 'listen' && this.song.pedal.length > 0;
+  }
+
+  /** Pedal state the song asks for at time t. */
+  expectedPedal(t = this.time): boolean {
+    let down = false;
+    for (const p of this.song.pedal) {
+      if (p.time > t) break;
+      down = p.down;
+    }
+    return down;
+  }
+
+  /** Next pedal change and how far ahead it is (real seconds). */
+  nextPedalChange(): { down: boolean; inSec: number } | null {
+    const p = this.song.pedal.find((e) => e.time >= this.time - 0.05);
+    return p ? { down: p.down, inSec: (p.time - this.time) / this.opts.speed } : null;
+  }
+
   private emptyStats() {
-    return { hits: 0, missed: 0, wrong: 0, timing: [] as number[], errorsByBar: {} as Record<number, number> };
+    return {
+      hits: 0, missed: 0, wrong: 0, timing: [] as number[], errorsByBar: {} as Record<number, number>,
+      pedalOk: 0, pedalMissed: 0, dyn: [] as number[],
+    };
   }
 
   isActive(n: SongNote): boolean {
@@ -168,6 +238,13 @@ export class PracticeEngine {
     if (this.stepIdx < 0) this.stepIdx = this.steps.length;
     this.autoIdx = notes.findIndex((n) => n.time >= t - 1e-6);
     if (this.autoIdx < 0) this.autoIdx = notes.length;
+    this.lastBeat = t - 1e-4;
+    this.countInBeats = [];
+    const ped = this.song.pedal;
+    for (let i = 0; i < ped.length; i++) if (ped[i].time >= t - 1e-6) this.pedalResults[i] = 0;
+    this.pedalIdx = firstAtOrAfter(ped, t);
+    this.autoPedalIdx = this.pedalIdx;
+    this.userPedal = [];
     this.events.onChange?.();
   }
 
@@ -176,12 +253,42 @@ export class PracticeEngine {
     const from = this.time <= this.loopStart() + 1e-6 || this.time >= this.loopEnd() - 1e-3 ? this.loopStart() : this.time;
     this.seek(from);
     if (from === this.loopStart()) {
-      this.time = from - this.opts.leadIn * this.opts.speed;
+      this.time = from - this.leadInSong();
+      this.lastBeat = this.time - 1e-4;
+      this.countInBeats = this.makeCountIn();
       this.stats = this.emptyStats();
       this.runStart = performance.now();
+      // The pedal state the song starts with.
+      if (!this.pedalChecked) this.events.onAutoPedal?.(this.expectedPedal(from));
     }
     this.playing = true;
     this.events.onChange?.();
+  }
+
+  /** Lead-in in song seconds: one bar of clicks with count-in, else `leadIn`. */
+  private leadInSong(): number {
+    const ci = this.opts.countIn && this.opts.metronome !== 'off';
+    if (ci) {
+      const len = this.beatLenAt(this.loopStart());
+      return len * this.song.timeSignature[0];
+    }
+    return this.opts.leadIn * this.opts.speed;
+  }
+
+  private beatLenAt(t: number): number {
+    const b = this.beats.filter((x) => x.level < 2);
+    for (let i = 0; i < b.length - 1; i++) if (b[i + 1].time > t + 1e-6) return b[i + 1].time - b[i].time;
+    return 60 / this.song.bpm;
+  }
+
+  private makeCountIn(): Beat[] {
+    if (!(this.opts.countIn && this.opts.metronome !== 'off')) return [];
+    const start = this.loopStart();
+    const len = this.beatLenAt(start);
+    const n = this.song.timeSignature[0];
+    const out: Beat[] = [];
+    for (let k = n; k >= 1; k--) out.push({ time: start - k * len, level: k === n ? 0 : 1 });
+    return out;
   }
 
   pause() {
@@ -242,6 +349,8 @@ export class PracticeEngine {
     }
 
     this.playAuto(next);
+    this.tickBeats(next);
+    this.tickPedal(next);
 
     this.time = next;
     const end = this.loopEnd();
@@ -266,12 +375,80 @@ export class PracticeEngine {
     }
   }
 
+  private tickBeats(upTo: number) {
+    const m = this.opts.metronome;
+    if (m === 'off') return;
+    const emit = (b: Beat) => {
+      if (b.time > this.lastBeat && b.time <= upTo) {
+        if (b.level < 2 || m === 'sub') this.events.onBeat?.(b);
+      }
+    };
+    for (const b of this.countInBeats) emit(b);
+    // Beats are sorted: move a cursor instead of scanning everything.
+    while (this.beatIdx > 0 && this.beats[this.beatIdx - 1].time > this.lastBeat) this.beatIdx--;
+    while (this.beatIdx < this.beats.length && this.beats[this.beatIdx].time <= this.lastBeat) this.beatIdx++;
+    while (this.beatIdx < this.beats.length && this.beats[this.beatIdx].time <= upTo) emit(this.beats[this.beatIdx++]);
+    this.lastBeat = Math.max(this.lastBeat, upTo);
+  }
+
+  private tickPedal(upTo: number) {
+    const ped = this.song.pedal;
+    if (!this.pedalChecked) {
+      // The app handles the pedal for you.
+      const hold = this.opts.mode === 'wait' ? this.steps[this.stepIdx]?.time ?? Infinity : Infinity;
+      while (this.autoPedalIdx < ped.length && ped[this.autoPedalIdx].time <= upTo && ped[this.autoPedalIdx].time < hold) {
+        this.events.onAutoPedal?.(ped[this.autoPedalIdx++].down);
+      }
+      return;
+    }
+    const tol = PEDAL_TOL * this.opts.speed;
+    while (this.pedalIdx < ped.length && ped[this.pedalIdx].time + tol < upTo) {
+      const i = this.pedalIdx++;
+      if (this.pedalResults[i] !== 0) continue;
+      // Already in the right state (e.g. kept down across a "down" mark) also counts.
+      const ok = this.matchPedal(i);
+      this.pedalResults[i] = ok ? 1 : 2;
+      if (ok) this.stats.pedalOk++;
+      else { this.stats.pedalMissed++; this.addBarError(barAt(this.song, ped[i].time)); }
+      this.events.onPedal?.(ok);
+    }
+  }
+
+  private matchPedal(i: number): boolean {
+    const e = this.song.pedal[i];
+    const tol = PEDAL_TOL * this.opts.speed;
+    const u = this.userPedal.find((x) => !x.used && x.down === e.down && Math.abs(x.t - e.time) <= tol);
+    if (u) { u.used = true; return true; }
+    return false;
+  }
+
+  /** Feed a sustain pedal change. */
+  pedal(down: boolean, ageMs = 0) {
+    if (!this.playing || !this.pedalChecked) return;
+    const t = this.time - (ageMs / 1000) * this.opts.speed;
+    this.userPedal.push({ t, down, used: false });
+    if (this.userPedal.length > 64) this.userPedal.shift();
+    // Immediate feedback when it matches an upcoming/just-passed mark.
+    const ped = this.song.pedal;
+    const tol = PEDAL_TOL * this.opts.speed;
+    for (let i = this.pedalIdx; i < ped.length && ped[i].time <= t + tol; i++) {
+      if (this.pedalResults[i] !== 0 || ped[i].down !== down || Math.abs(ped[i].time - t) > tol) continue;
+      if (this.matchPedal(i)) {
+        this.pedalResults[i] = 1;
+        this.stats.pedalOk++;
+        this.events.onPedal?.(true);
+      }
+      break;
+    }
+    this.events.onChange?.();
+  }
+
   private addBarError(bar: number) {
     this.stats.errorsByBar[bar] = (this.stats.errorsByBar[bar] ?? 0) + 1;
   }
 
   private summary(): RunSummary {
-    const { hits, missed, wrong, timing, errorsByBar } = this.stats;
+    const { hits, missed, wrong, timing, errorsByBar, pedalOk, pedalMissed, dyn } = this.stats;
     const total = hits + missed + wrong;
     const accuracy = total === 0 ? 1 : hits / total;
     let nextSpeed = this.opts.speed;
@@ -287,6 +464,8 @@ export class PracticeEngine {
       nextSpeed,
       errorsByBar: { ...errorsByBar },
       durationSec: (performance.now() - this.runStart) / 1000,
+      pedal: this.pedalChecked ? { ok: pedalOk, missed: pedalMissed } : null,
+      dynamics: this.opts.dynamics && dyn.length ? dyn.filter((d) => Math.abs(d) <= DYN_TOL).length / dyn.length : null,
     };
   }
 
@@ -309,7 +488,7 @@ export class PracticeEngine {
   }
 
   /** Feed a key press. `now` is performance.now() in ms. */
-  noteOn(pitch: number, now: number, ageMs = 0) {
+  noteOn(pitch: number, now: number, ageMs = 0, velocity?: number) {
     if (!this.playing || this.opts.mode === 'listen') return;
     const s = this.steps[this.stepIdx];
     if (this.opts.mode === 'wait' || this.waiting) {
@@ -327,6 +506,7 @@ export class PracticeEngine {
             if (this.results[i] === R.Missed) this.results[i] = R.Late;
             else { this.results[i] = R.Hit; this.stats.hits++; }
           }
+          if (velocity !== undefined) this.checkDynamics(pendingIdx, velocity);
           // No jump: when played early or slightly late the song just keeps flowing.
           this.stepIdx++;
           this.pressed.clear();
@@ -364,10 +544,19 @@ export class PracticeEngine {
       this.results[best] = R.Hit;
       this.stats.hits++;
       this.stats.timing.push(((at - this.song.notes[best].time) / this.opts.speed) * 1000);
+      if (velocity !== undefined) this.checkDynamics([best], velocity);
       this.events.onChange?.();
     } else {
       this.wrongNote(pitch, now, barAt(this.song, Math.max(0, this.time)));
     }
+  }
+
+  private checkDynamics(idx: number[], velocity: number) {
+    if (!this.opts.dynamics || !idx.length) return;
+    const target = idx.reduce((a, i) => a + this.song.notes[i].velocity, 0) / idx.length;
+    const diff = velocity - target;
+    this.stats.dyn.push(diff);
+    this.events.onDynamics?.(diff);
   }
 
   private wrongNote(pitch: number, now: number, bar: number) {
@@ -424,4 +613,33 @@ export class PracticeEngine {
   liveStats() {
     return this.summary();
   }
+}
+
+function firstAtOrAfter(list: { time: number }[], t: number): number {
+  const i = list.findIndex((e) => e.time >= t - 1e-6);
+  return i < 0 ? list.length : i;
+}
+
+/** Beat grid from the bar list and time signature (handles a pickup bar). */
+export function computeBeats(song: Song): Beat[] {
+  const n = Math.max(1, song.timeSignature[0]);
+  const bars = song.bars;
+  const out: Beat[] = [];
+  const barLen = (i: number) => (bars[i + 1] ?? song.duration) - bars[i];
+  const full = bars.length > 2 ? barLen(1) : bars.length > 1 ? barLen(0) : (60 / song.bpm) * n;
+  for (let i = 0; i < bars.length; i++) {
+    let len = barLen(i);
+    if (i === bars.length - 1 && len < full * 0.99) len = full;
+    const beat = (i === 0 && len < full * 0.99 ? full : len) / n;
+    // Pickup bar: place beats backwards from the next bar.
+    const startT = i === 0 && len < full * 0.99 ? bars[i] + len - Math.floor(len / beat + 1e-6) * beat : bars[i];
+    for (let k = 0; ; k++) {
+      const t = startT + k * beat;
+      if (t >= bars[i] + len - 1e-6) break;
+      const isDown = Math.abs(t - bars[i]) < 1e-6 && !(i === 0 && len < full * 0.99);
+      out.push({ time: t, level: isDown ? 0 : 1 });
+      out.push({ time: t + beat / 2, level: 2 });
+    }
+  }
+  return out.sort((a, b) => a.time - b.time);
 }
