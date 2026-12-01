@@ -20,6 +20,8 @@ export interface Settings {
   micMode: 'mono' | 'poly';
   micSensitivity: number;
   micLatencyMs: number;
+  /** Keep the screen awake while practising. */
+  keepAwake: boolean;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -35,4 +37,5 @@ export const settings = createStore<Settings>('pt.settings', {
   micMode: 'poly',
   micSensitivity: 1,
   micLatencyMs: 80,
+  keepAwake: true,
 });

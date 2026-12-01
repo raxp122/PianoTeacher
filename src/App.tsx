@@ -6,6 +6,7 @@ import { attachComputerKeyboard } from './input/computerKeyboard';
 import { mic } from './input/mic';
 import { midi } from './input/midi';
 import { settings } from './state/settings';
+import { startWakeLockManager } from './state/wakeLock';
 import { useMic } from './state/useMic';
 import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
@@ -30,6 +31,7 @@ function useRoute(): [Route, (r: Route) => void] {
 function useServices() {
   const s = settings.use();
   useEffect(() => attachComputerKeyboard(), []);
+  useEffect(() => startWakeLockManager(), []);
   useEffect(() => {
     // Try to connect silently: Chrome only prompts the first time.
     void midi.connect();

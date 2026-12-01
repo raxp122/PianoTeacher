@@ -10,6 +10,7 @@ import { barAt, songRange, type Song } from '../songs/types';
 import { getStored, loadSong, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun } from '../state/practice';
 import { settings } from '../state/settings';
+import { setSongPlaying } from '../state/wakeLock';
 import { Row, Seg, Switch } from './controls';
 import { Stage } from './Stage';
 import { TrackEditor } from './TrackEditor';
@@ -116,11 +117,13 @@ function PlayerInner({ song, stored, back, onReimport }: {
     let raf = 0;
     let last = performance.now();
     let acc = 0;
+    let wasPlaying = false;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       engine.update(dt);
+      if (engine.playing !== wasPlaying) { wasPlaying = engine.playing; setSongPlaying(wasPlaying); }
       acc += dt;
       if (engine.playing && acc > 0.2) { acc = 0; rerender(); }
     };
@@ -131,7 +134,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
       if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
       else if (e.type === 'pedal') engine.pedal(e.down, age);
     });
-    return () => { cancelAnimationFrame(raf); off(); silenceAll(); };
+    return () => { cancelAnimationFrame(raf); off(); silenceAll(); setSongPlaying(false); };
   }, [engine]);
 
   // Guided microphone detection: tell the mic what we expect and what the app itself plays.

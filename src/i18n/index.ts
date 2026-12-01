@@ -177,6 +177,8 @@ const dict = {
   recNone: { it: 'Nessuna registrazione. In "Suona libero" premi ● Registra.', en: 'No recordings yet. In Free play press ● Record.' },
   recPractice: { it: 'Allenati su questa', en: 'Practise it' },
   rename: { it: 'Rinomina', en: 'Rename' },
+  keepAwake: { it: 'Tieni lo schermo acceso mentre suoni', en: 'Keep the screen on while you play' },
+  keepAwakeHelp: { it: 'Il Mac non va in standby mentre un brano è in corso, il microfono è attivo, stai registrando o hai suonato negli ultimi 15 minuti.', en: 'Your computer won\'t sleep while a song is playing, the mic is on, you are recording, or you played in the last 15 minutes.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
