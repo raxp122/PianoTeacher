@@ -30,12 +30,14 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - **A-B loop** on bars.
 - End-of-run summary.
 
-## Fase 4 — Microfono ✅
-- Onset detection + noise-gate calibration, level meter, sensitivity and delay compensation.
-- "One note at a time" mode (YIN pitch detection, most precise).
-- "Chords" mode: **guided** detection while practising (the app knows the expected notes and checks them in the spectrum; octave confusions forgiven, wrong chords still count as errors); blind polyphonic detection in Free play (experimental).
-- Accompaniment played by the app is ignored by the mic (headphones still recommended).
-- Later: optional ML model (basic-pitch) for better blind chord detection.
+## Fase 4 — Microfono ✅ (v2)
+- Pure, testable analyser (`src/audio/micAnalyzer.ts`) fed by an AudioWorklet (contiguous audio).
+- Onsets: spectral flux with noise-aware log compression + adaptive threshold (finds notes while others ring).
+- Two analyses per attack on windows starting at the onset (~85 ms fast answer, ~170 ms for low notes and the second hand); what was ringing before and the room-noise spectrum are subtracted.
+- Guided detection while practising: notes judged on their own partials, only the smooth part of each note is removed (spectral smoothness), local-peak checks against neighbour leakage, odd/even partial check against octave errors, and an additive envelope model to find notes hidden in other notes' partials (octaves C3+C4, twelfths, doublings in chords).
+- "One note at a time" mode uses the same spectral pipeline (robust with pedal); free-play blind detection with hidden-octave check (experimental).
+- Analysis delay measured per note and compensated automatically; live "heard" indicator in the player.
+- Synthetic-piano benchmark (`npm run bench`) with regression thresholds in CI.
 
 ## Fase 5 — Allenamento avanzato 🚧
 - ✅ Metronome in practice (beats / subdivisions, follows the song's bars and tempo, pickup bars) with one-bar count-in; standalone metronome in Free play.

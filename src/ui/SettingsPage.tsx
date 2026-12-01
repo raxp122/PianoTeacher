@@ -44,7 +44,7 @@ export function SettingsPage() {
       <div className="card">
         <Row label={t('mic')}>
           {ms.status === 'on' && <span className="meter" style={{ width: 90 }}><i style={{ width: `${Math.round(ms.level * 100)}%` }} /><b style={{ left: `${Math.round(ms.gate * 100)}%` }} /></span>}
-          {ms.status === 'on' && <button className="btn" onClick={() => void mic.calibrate()}>{t('micRecalibrate')}</button>}
+          {ms.status === 'on' && <button className="btn" onClick={() => mic.calibrate()}>{t('micRecalibrate')}</button>}
           <button className={`btn ${mic.active ? '' : 'primary'}`} disabled={!mic.supported} onClick={() => (mic.active ? mic.stop() : void mic.start())}>
             {ms.status === 'calibrating' ? t('micCalibrating') : mic.active ? t('micStop') : t('micStart')}
           </button>
@@ -63,7 +63,7 @@ export function SettingsPage() {
           <input type="range" min={0.5} max={2} step={0.1} value={s.micSensitivity} onChange={(e) => set({ micSensitivity: Number(e.target.value) })} />
         </Row>
         <Row label={<>{t('micLatency')} <b>{s.micLatencyMs} ms</b></>} help={t('micLatencyHelp')}>
-          <input type="range" min={0} max={250} step={10} value={s.micLatencyMs} onChange={(e) => set({ micLatencyMs: Number(e.target.value) })} />
+          <input type="range" min={0} max={150} step={5} value={s.micLatencyMs} onChange={(e) => set({ micLatencyMs: Number(e.target.value) })} />
         </Row>
       </div>
 

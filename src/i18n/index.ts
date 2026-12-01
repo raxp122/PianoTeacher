@@ -124,14 +124,14 @@ const dict = {
   micCalibrating: { it: 'Silenzio… calibro', en: 'Quiet… calibrating' },
   micDenied: { it: 'Microfono negato', en: 'Mic denied' },
   micSection: { it: 'Microfono', en: 'Microphone' },
-  micHelp: { it: 'Senza cavo puoi usare il microfono. Funziona meglio con il piano vicino al computer, la stanza silenziosa e le cuffie (così l\'app non sente il proprio accompagnamento). Durante l\'allenamento il riconoscimento è "guidato": l\'app sa quali note aspettarsi e le cerca nel suono, quindi gli accordi funzionano bene. In "Suona libero" gli accordi sono sperimentali.', en: 'No cable? Use the microphone. Works best with the piano close to the computer, a quiet room and headphones (so the app does not hear its own accompaniment). While practising, detection is "guided": the app knows which notes to expect and looks for them, so chords work well. In Free play, chords are experimental.' },
+  micHelp: { it: 'Senza cavo puoi usare il microfono. Consigli: computer vicino al piano, stanza silenziosa, cuffie (così l\'app non sente il proprio accompagnamento), volume del piano medio. Quando lo accendi stai in silenzio un secondo: misuro il rumore della stanza. Durante l\'allenamento il riconoscimento è "guidato": l\'app sa quali note aspettarsi e le cerca nel suono, ottave e accordi compresi. In "Suona libero" gli accordi sono sperimentali.', en: 'No cable? Use the microphone. Tips: computer close to the piano, quiet room, headphones (so the app does not hear its own accompaniment), medium piano volume. When you turn it on stay quiet for a second: I measure the room noise. While practising, detection is "guided": the app knows which notes to expect and looks for them, octaves and chords included. In Free play, chords are experimental.' },
   micMode: { it: 'Riconoscimento', en: 'Detection' },
-  micMono: { it: 'Una nota alla volta (più preciso)', en: 'One note at a time (more precise)' },
+  micMono: { it: 'Una nota alla volta (melodie)', en: 'One note at a time (melodies)' },
   micPoly: { it: 'Accordi', en: 'Chords' },
   micSensitivity: { it: 'Sensibilità', en: 'Sensitivity' },
   micSensitivityHelp: { it: 'Alzala se non sente le note piano, abbassala se sente note che non suoni.', en: 'Raise it if soft notes are missed, lower it if it hears notes you did not play.' },
   micLatency: { it: 'Compensazione ritardo', en: 'Delay compensation' },
-  micLatencyHelp: { it: 'Usata nella modalità ritmo: il microfono sente le note con un piccolo ritardo.', en: 'Used in rhythm mode: the microphone hears notes with a small delay.' },
+  micLatencyHelp: { it: 'Il ritardo dell\'analisi è già compensato in automatico; ritocca solo se in modalità ritmo le note risultano sempre in ritardo.', en: 'The analysis delay is already compensated automatically; only adjust if in rhythm mode notes always come out late.' },
   micRecalibrate: { it: 'Ricalibra rumore', en: 'Recalibrate noise' },
   micLastHeard: { it: 'Ultime note sentite', en: 'Last notes heard' },
   micNotSupported: { it: 'Microfono non disponibile in questo browser.', en: 'Microphone not available in this browser.' },
@@ -179,6 +179,7 @@ const dict = {
   rename: { it: 'Rinomina', en: 'Rename' },
   keepAwake: { it: 'Tieni lo schermo acceso mentre suoni', en: 'Keep the screen on while you play' },
   keepAwakeHelp: { it: 'Il Mac non va in standby mentre un brano è in corso, il microfono è attivo, stai registrando o hai suonato negli ultimi 15 minuti.', en: 'Your computer won\'t sleep while a song is playing, the mic is on, you are recording, or you played in the last 15 minutes.' },
+  micHeard: { it: '🎤 Sentito:', en: '🎤 Heard:' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
