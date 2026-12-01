@@ -11,8 +11,8 @@ const dict = {
   midiDenied: { it: 'Accesso MIDI negato', en: 'MIDI access denied' },
   midiUnsupported: { it: 'MIDI non supportato da questo browser', en: 'MIDI not supported by this browser' },
   midiUnsupportedHelp: {
-    it: 'Il cavo MIDI funziona con Chrome o Edge su computer e Android. Su iPad/iPhone tutti i browser (anche Chrome) usano il motore di Safari, che non supporta Web MIDI: usa il portatile, oppure un browser per iOS con supporto MIDI come "Web MIDI Browser". Intanto puoi usare la tastiera del computer o toccare i tasti.',
-    en: 'The MIDI cable works with Chrome or Edge on computers and Android. On iPad/iPhone every browser (Chrome too) uses Safari\'s engine, which has no Web MIDI: use a laptop, or an iOS browser with MIDI support such as "Web MIDI Browser". Meanwhile you can use the computer keyboard or tap the keys.',
+    it: 'Il cavo MIDI funziona con Chrome o Edge su Mac, Windows e Android. Su iPad/iPhone tutti i browser (anche Chrome) usano il motore di Safari, che non supporta Web MIDI: usa il portatile, oppure un browser per iOS con supporto MIDI come "Web MIDI Browser". Intanto puoi usare il microfono, la tastiera del computer o toccare i tasti.',
+    en: 'The MIDI cable works with Chrome or Edge on Mac, Windows and Android. On iPad/iPhone every browser (Chrome too) uses Safari\'s engine, which has no Web MIDI: use a laptop, or an iOS browser with MIDI support such as "Web MIDI Browser". Meanwhile you can use the microphone, the computer keyboard or tap the keys.',
   },
   freeTitle: { it: 'Suona libero', en: 'Free play' },
   freeHint: {
@@ -118,6 +118,23 @@ const dict = {
   loading: { it: 'Caricamento…', en: 'Loading…' },
   notFound: { it: 'Brano non trovato', en: 'Song not found' },
   exercise: { it: 'Esercizio', en: 'Exercise' },
+  mic: { it: 'Microfono', en: 'Microphone' },
+  micStart: { it: 'Ascolta il piano con il microfono', en: 'Listen to the piano via microphone' },
+  micStop: { it: 'Spegni il microfono', en: 'Turn microphone off' },
+  micCalibrating: { it: 'Silenzio… calibro', en: 'Quiet… calibrating' },
+  micDenied: { it: 'Microfono negato', en: 'Mic denied' },
+  micSection: { it: 'Microfono', en: 'Microphone' },
+  micHelp: { it: 'Senza cavo puoi usare il microfono. Funziona meglio con il piano vicino al computer, la stanza silenziosa e le cuffie (così l\'app non sente il proprio accompagnamento). Durante l\'allenamento il riconoscimento è "guidato": l\'app sa quali note aspettarsi e le cerca nel suono, quindi gli accordi funzionano bene. In "Suona libero" gli accordi sono sperimentali.', en: 'No cable? Use the microphone. Works best with the piano close to the computer, a quiet room and headphones (so the app does not hear its own accompaniment). While practising, detection is "guided": the app knows which notes to expect and looks for them, so chords work well. In Free play, chords are experimental.' },
+  micMode: { it: 'Riconoscimento', en: 'Detection' },
+  micMono: { it: 'Una nota alla volta (più preciso)', en: 'One note at a time (more precise)' },
+  micPoly: { it: 'Accordi', en: 'Chords' },
+  micSensitivity: { it: 'Sensibilità', en: 'Sensitivity' },
+  micSensitivityHelp: { it: 'Alzala se non sente le note piano, abbassala se sente note che non suoni.', en: 'Raise it if soft notes are missed, lower it if it hears notes you did not play.' },
+  micLatency: { it: 'Compensazione ritardo', en: 'Delay compensation' },
+  micLatencyHelp: { it: 'Usata nella modalità ritmo: il microfono sente le note con un piccolo ritardo.', en: 'Used in rhythm mode: the microphone hears notes with a small delay.' },
+  micRecalibrate: { it: 'Ricalibra rumore', en: 'Recalibrate noise' },
+  micLastHeard: { it: 'Ultime note sentite', en: 'Last notes heard' },
+  micNotSupported: { it: 'Microfono non disponibile in questo browser.', en: 'Microphone not available in this browser.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

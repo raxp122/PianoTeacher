@@ -17,6 +17,9 @@ export interface Settings {
   midiOutputId: string | null;
   showKeyLabels: boolean;
   volume: number;
+  micMode: 'mono' | 'poly';
+  micSensitivity: number;
+  micLatencyMs: number;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -29,4 +32,7 @@ export const settings = createStore<Settings>('pt.settings', {
   midiOutputId: null,
   showKeyLabels: true,
   volume: 0.6,
+  micMode: 'poly',
+  micSensitivity: 1,
+  micLatencyMs: 80,
 });

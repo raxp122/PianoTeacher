@@ -5,7 +5,8 @@ A web app to learn to play the piano, with MIDI cable support (and microphone, c
 **Live:** published on GitHub Pages from `main`.
 
 ## Features (so far)
-- Connect your digital piano via USB-MIDI (Chrome / Edge / Android; Web MIDI is not available on iOS).
+- Connect your digital piano via USB-MIDI (Chrome / Edge on Mac, Windows, Android; Web MIDI is not available on iOS).
+- No cable? **Microphone mode**: single notes and chords (guided detection while practising).
 - Free play: real-time note, interval and chord recognition.
 - Song library (public-domain pieces + exercises) and MIDI import with automatic hand separation.
 - Practice modes: **wait** (stops until you play the right notes), **rhythm** (scored timing), **listen**.

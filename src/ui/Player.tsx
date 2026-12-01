@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { playSongNote, silenceAll } from '../audio/playback';
 import { useT } from '../i18n';
 import { inputBus } from '../input/bus';
+import { mic } from '../input/mic';
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
 import { barAt, songRange, type Song } from '../songs/types';
@@ -58,6 +59,9 @@ function PlayerInner({ song, stored, back, onReimport }: {
     return new PracticeEngine(song, { ...prefs, loop: null });
   }, [song]);
 
+  // Handy for debugging from the browser console.
+  (window as unknown as { __ptEngine?: PracticeEngine }).__ptEngine = engine;
+
   // Engine callbacks (re-bound each render is fine; they read fresh state).
   engine.events = {
     onAutoNote: playSongNote,
@@ -87,6 +91,11 @@ function PlayerInner({ song, stored, back, onReimport }: {
     requestAnimationFrame(() => { pending.current = false; rerender(); });
   }, []);
 
+  const scene = useMemo(
+    () => new FallingNotesScene(engine, () => ({ naming: settings.get().naming, labels: settings.get().showKeyLabels })),
+    [engine],
+  );
+
   // Main loop.
   useEffect(() => {
     let raf = 0;
@@ -102,9 +111,23 @@ function PlayerInner({ song, stored, back, onReimport }: {
     };
     raf = requestAnimationFrame(loop);
     const off = inputBus.subscribe((e) => {
-      if (e.type === 'noteon') engine.noteOn(e.pitch, e.time);
+      if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), Math.max(0, performance.now() - e.time));
     });
     return () => { cancelAnimationFrame(raf); off(); silenceAll(); };
+  }, [engine]);
+
+  // Guided microphone detection: tell the mic what we expect and what the app itself plays.
+  useEffect(() => {
+    mic.setContext({
+      expected: () => engine.expectedNow(),
+      ignore: () => {
+        const expected = new Set(engine.expectedNow());
+        const sounding = new Set<number>();
+        for (const p of scene.autoKeys().keys()) if (!expected.has(p)) sounding.add(p);
+        return sounding;
+      },
+    });
+    return () => mic.clearContext();
   }, [engine]);
 
   useEffect(() => {
@@ -150,10 +173,6 @@ function PlayerInner({ song, stored, back, onReimport }: {
     return () => window.removeEventListener('keydown', on);
   });
 
-  const scene = useMemo(
-    () => new FallingNotesScene(engine, () => ({ naming: settings.get().naming, labels: settings.get().showKeyLabels })),
-    [engine],
-  );
   const range = useMemo(() => songRange(song), [song]);
   const o = engine.opts;
   const curBar = barAt(song, Math.max(0, engine.time));

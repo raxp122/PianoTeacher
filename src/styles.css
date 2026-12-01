@@ -229,3 +229,9 @@ input[type='range'] { accent-color: var(--accent); }
   .speed input { width: 80px; }
   .hide-sm { display: none; }
 }
+
+/* Microphone */
+.mic-btn.on { border-color: var(--accent); color: var(--accent); }
+.meter { position: relative; width: 46px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ok); transition: width 60ms linear; }
+.meter b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); }
