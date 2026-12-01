@@ -39,9 +39,13 @@ export function useImportedSongs(): StoredSong[] | null {
 
 export async function importMidiFile(file: File): Promise<string> {
   const data = await file.arrayBuffer();
-  parseMidi(data); // throws if invalid
-  const id = `import-${Date.now().toString(36)}`;
   const title = file.name.replace(/\.(mid|midi|kar)$/i, '').replace(/[_-]+/g, ' ').trim();
+  return importMidiData(data, title, `import-${Date.now().toString(36)}`);
+}
+
+/** Store a MIDI file in the library. Reusing an id replaces that song. */
+export async function importMidiData(data: ArrayBuffer, title: string, id: string): Promise<string> {
+  parseMidi(data); // throws if invalid
   await dbPut<StoredSong>('songs', { id, title, addedAt: Date.now(), data, options: defaultImportOptions() });
   await load();
   return id;

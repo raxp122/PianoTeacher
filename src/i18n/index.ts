@@ -55,7 +55,7 @@ const dict = {
   importMidi: { it: 'Carica MIDI', en: 'Load MIDI' },
   dropHint: { it: 'Trascina qui un file .mid oppure clicca per sceglierlo', en: 'Drop a .mid file here or click to choose one' },
   importError: { it: 'File non valido: non sembra un MIDI.', en: 'Invalid file: not a MIDI.' },
-  noImported: { it: 'Nessun brano caricato. Cerca "nome brano midi piano" (es. su MuseScore, BitMidi, Mutopia) e trascinalo qui.', en: 'No songs yet. Search "song name piano midi" (e.g. MuseScore, BitMidi, Mutopia) and drop it here.' },
+  noImported: { it: 'Nessun brano ancora: cercalo qui sopra o trascina un file .mid.', en: 'No songs yet: search above or drop a .mid file.' },
   delete: { it: 'Elimina', en: 'Delete' },
   confirmDelete: { it: 'Eliminare questo brano?', en: 'Delete this song?' },
   level: { it: 'Livello', en: 'Level' },
@@ -137,6 +137,19 @@ const dict = {
   micNotSupported: { it: 'Microfono non disponibile in questo browser.', en: 'Microphone not available in this browser.' },
   flow: { it: 'Scorrimento fluido', en: 'Smooth flow' },
   flowHelp: { it: 'Quanto il brano continua a scorrere aspettando la nota prima di fermarsi e tornare indietro. Utile con il microfono, che sente le note con un piccolo ritardo. 0 = si ferma subito sulla nota.', en: 'How long the song keeps scrolling while waiting for a note before stopping and gliding back. Useful with the microphone, which hears notes with a small delay. 0 = stop right on the note.' },
+  onlineSearch: { it: 'Cerca online', en: 'Search online' },
+  onlinePlaceholder: { it: 'Es. minecraft sweden, interstellar, coldplay…', en: 'E.g. minecraft sweden, interstellar, coldplay…' },
+  onlineHint: { it: 'Migliaia di MIDI gratuiti da BitMidi. Dello stesso brano esistono più versioni: ascolta l\'anteprima e scegli quella più "pianistica" (aggiungere "piano" alla ricerca aiuta).', en: 'Thousands of free MIDIs from BitMidi. Songs often have several versions: listen to the preview and pick the most piano-like one (adding "piano" to the search helps).' },
+  search: { it: 'Cerca', en: 'Search' },
+  onlineError: { it: 'Non riesco a contattare BitMidi da qui.', en: 'Can\'t reach BitMidi from here.' },
+  onlineOpenSite: { it: 'Cerca su bitmidi.com, scarica il file e trascinalo qui sopra →', en: 'Search on bitmidi.com, download the file and drop it above →' },
+  onlineNone: { it: 'Nessun risultato. Prova con parole diverse o in inglese.', en: 'No results. Try different or English words.' },
+  onlineItemError: { it: 'download non riuscito', en: 'download failed' },
+  plays: { it: 'ascolti', en: 'plays' },
+  preview: { it: 'Anteprima', en: 'Preview' },
+  stop: { it: 'Stop', en: 'Stop' },
+  add: { it: 'Aggiungi', en: 'Add' },
+  openSong: { it: 'Apri', en: 'Open' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

@@ -235,3 +235,15 @@ input[type='range'] { accent-color: var(--accent); }
 .meter { position: relative; width: 46px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ok); transition: width 60ms linear; }
 .meter b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); }
+
+/* Online search */
+.search-row { display: flex; gap: 8px; }
+.search-row input {
+  flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+}
+.search-row input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.result-row { gap: 8px; }
+.result-row .label { min-width: 0; }
+.result-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-row a { color: var(--muted); }
+.notice a { color: var(--accent); }

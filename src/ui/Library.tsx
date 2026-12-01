@@ -4,6 +4,7 @@ import { builtinSongs } from '../songs/library';
 import { deleteImported, importMidiFile, useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
 import { settings } from '../state/settings';
+import { OnlineSearch } from './OnlineSearch';
 
 function Level({ n }: { n: number }) {
   return (
@@ -68,6 +69,9 @@ export function Library({ open }: { open: (id: string) => void }) {
         <input ref={fileRef} type="file" accept=".mid,.midi,.kar,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
       </div>
       {error && <div className="notice" style={{ marginTop: 10 }}>{error}</div>}
+
+      <h2>{t('onlineSearch')}</h2>
+      <OnlineSearch open={open} />
 
       <h2>{t('yourSongs')}</h2>
       {imported && imported.length === 0 && <p className="muted small">{t('noImported')}</p>}
