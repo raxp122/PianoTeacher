@@ -17,6 +17,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 ## Fase 2 — Brani e player ✅
 - Song model, built-in public-domain library (Beethoven, Bach, Mozart, Petzold, folk, exercises).
 - MIDI import (drag & drop), saved in the browser (IndexedDB).
+- Online search of free MIDIs (BitMidi) with 15-second preview and one-click add to the library.
 - **Automatic hand separation** (by track/channel, else by pitch clustering) with manual override.
 - Falling notes view, bar lines, colors per hand, playback with speed control.
 
