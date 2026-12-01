@@ -3,8 +3,10 @@ import { synth } from './audio/synth';
 import { useT } from './i18n';
 import { inputBus } from './input/bus';
 import { attachComputerKeyboard } from './input/computerKeyboard';
+import { mic } from './input/mic';
 import { midi } from './input/midi';
 import { settings } from './state/settings';
+import { useMic } from './state/useMic';
 import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
 import { Library } from './ui/Library';
@@ -38,10 +40,15 @@ function useServices() {
   useEffect(() => midi.setOutput(s.midiOutputId), [s.midiOutputId]);
   useEffect(() => synth.setVolume(s.volume), [s.volume]);
   useEffect(
+    () => mic.setConfig({ mode: s.micMode, sensitivity: s.micSensitivity, latencyMs: s.micLatencyMs }),
+    [s.micMode, s.micSensitivity, s.micLatencyMs],
+  );
+  useEffect(
     () =>
       inputBus.subscribe((e) => {
-        // Pointer and computer keyboard always make sound (there's no piano behind them).
-        const echo = settings.get().echoInput || e.source !== 'midi';
+        // Pointer and computer keyboard always make sound (there's no piano behind them);
+        // the microphone never does (it would hear itself).
+        const echo = e.source === 'midi' ? settings.get().echoInput : e.source !== 'mic';
         if (e.type === 'pedal') synth.setSustain(e.down);
         else if (!echo) return;
         else if (e.type === 'noteon') synth.noteOn(e.pitch, e.velocity);
@@ -70,6 +77,27 @@ function MidiChip() {
   return <span className="chip on" title={m.inputs.map((i) => i.name).join(', ')}><span className="dot" />{t('midiConnected')}</span>;
 }
 
+function MicButton() {
+  const t = useT();
+  const m = useMic();
+  const on = m.status === 'on' || m.status === 'calibrating';
+  const label =
+    m.status === 'calibrating' ? t('micCalibrating')
+    : m.status === 'denied' ? t('micDenied')
+    : m.status === 'starting' ? '…'
+    : t('mic');
+  return (
+    <button className={`btn mic-btn ${on ? 'on' : ''}`} title={on ? t('micStop') : t('micStart')}
+      onClick={() => (mic.active ? mic.stop() : void mic.start())}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </svg>
+      <span className="hide-sm">{label}</span>
+      {on && <span className="meter"><i style={{ width: `${Math.round(m.level * 100)}%` }} /><b style={{ left: `${Math.round(m.gate * 100)}%` }} /></span>}
+    </button>
+  );
+}
+
 export function App() {
   useServices();
   const t = useT();
@@ -89,6 +117,7 @@ export function App() {
           ))}
         </nav>
         <div className="spacer" />
+        <MicButton />
         <MidiChip />
       </header>
       <main className="page">

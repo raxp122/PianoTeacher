@@ -1,6 +1,9 @@
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
+import { mic } from '../input/mic';
 import { midi } from '../input/midi';
+import { noteName } from '../core/notes';
+import { useMic } from '../state/useMic';
 import { settings, type Accent } from '../state/settings';
 import { useMidi } from '../state/useMidi';
 import { Row, Seg, Switch } from './controls';
@@ -13,6 +16,7 @@ export function SettingsPage() {
   const t = useT();
   const s = settings.use();
   const m = useMidi();
+  const ms = useMic();
   const set = settings.set;
   return (
     <div className="container">
@@ -32,6 +36,34 @@ export function SettingsPage() {
           <button className="btn" disabled={!s.midiOutputId} onClick={() => [60, 64, 67, 72].forEach((p, i) => setTimeout(() => midi.send(p, 80, 400), i * 180))}>
             {t('testOutput')}
           </button>
+        </Row>
+      </div>
+
+      <h2>{t('micSection')}</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>{t('micHelp')}</p>
+      <div className="card">
+        <Row label={t('mic')}>
+          {ms.status === 'on' && <span className="meter" style={{ width: 90 }}><i style={{ width: `${Math.round(ms.level * 100)}%` }} /><b style={{ left: `${Math.round(ms.gate * 100)}%` }} /></span>}
+          {ms.status === 'on' && <button className="btn" onClick={() => void mic.calibrate()}>{t('micRecalibrate')}</button>}
+          <button className={`btn ${mic.active ? '' : 'primary'}`} disabled={!mic.supported} onClick={() => (mic.active ? mic.stop() : void mic.start())}>
+            {ms.status === 'calibrating' ? t('micCalibrating') : mic.active ? t('micStop') : t('micStart')}
+          </button>
+        </Row>
+        {ms.status === 'on' && (
+          <Row label={t('micLastHeard')}>
+            <span className="held-notes" style={{ margin: 0, minHeight: 0 }}>
+              {ms.lastNotes.map((p) => <span key={p} className="pill">{noteName(p, s.naming)}</span>)}
+            </span>
+          </Row>
+        )}
+        <Row label={t('micMode')}>
+          <Seg value={s.micMode} onChange={(v) => set({ micMode: v })} options={[['poly', t('micPoly')], ['mono', t('micMono')]]} />
+        </Row>
+        <Row label={<>{t('micSensitivity')} <b>{Math.round(s.micSensitivity * 100)}%</b></>} help={t('micSensitivityHelp')}>
+          <input type="range" min={0.5} max={2} step={0.1} value={s.micSensitivity} onChange={(e) => set({ micSensitivity: Number(e.target.value) })} />
+        </Row>
+        <Row label={<>{t('micLatency')} <b>{s.micLatencyMs} ms</b></>} help={t('micLatencyHelp')}>
+          <input type="range" min={0} max={250} step={10} value={s.micLatencyMs} onChange={(e) => set({ micLatencyMs: Number(e.target.value) })} />
         </Row>
       </div>
 

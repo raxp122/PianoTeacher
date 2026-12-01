@@ -29,12 +29,14 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - **A-B loop** on bars.
 - End-of-run summary.
 
-## Fase 4 — Microfono 🚧 (next)
-- Monophonic pitch detection (YIN), latency + noise-gate calibration.
-- Experimental polyphonic detection (chords) via spectral template matching / ML model (basic-pitch).
-- Wait mode tolerant of mic uncertainty.
+## Fase 4 — Microfono ✅
+- Onset detection + noise-gate calibration, level meter, sensitivity and delay compensation.
+- "One note at a time" mode (YIN pitch detection, most precise).
+- "Chords" mode: **guided** detection while practising (the app knows the expected notes and checks them in the spectrum; octave confusions forgiven, wrong chords still count as errors); blind polyphonic detection in Free play (experimental).
+- Accompaniment played by the app is ignored by the mic (headphones still recommended).
+- Later: optional ML model (basic-pitch) for better blind chord detection.
 
-## Fase 5 — Allenamento avanzato
+## Fase 5 — Allenamento avanzato 🚧 (next)
 - Sustain pedal training: pedal lane in the falling view, "legato pedal" exercises (press after the note, release+repress on chord change), check down/up timing.
 - Dynamics (velocity) targets and feedback.
 - Metronome with subdivisions, count-in.

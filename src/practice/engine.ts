@@ -278,7 +278,7 @@ export class PracticeEngine {
   }
 
   /** Feed a key press. `now` is performance.now() in ms. */
-  noteOn(pitch: number, now: number) {
+  noteOn(pitch: number, now: number, ageMs = 0) {
     if (!this.playing || this.opts.mode === 'listen') return;
     const s = this.steps[this.stepIdx];
     if (this.opts.mode === 'wait' || this.waiting) {
@@ -313,7 +313,9 @@ export class PracticeEngine {
     }
 
     // Rhythm mode: find the closest pending active note with that pitch.
+    // `ageMs` compensates input latency (e.g. microphone analysis delay).
     const win = (this.opts.hitWindowMs / 1000) * this.opts.speed;
+    const at = this.time - (ageMs / 1000) * this.opts.speed;
     let best = -1;
     let bestDist = Infinity;
     for (let k = Math.max(0, this.stepIdx - 2); k < this.steps.length; k++) {
@@ -321,14 +323,14 @@ export class PracticeEngine {
       if (st.time - this.time > win) break;
       for (const i of st.idx) {
         if (this.results[i] !== R.Pending || this.song.notes[i].pitch !== pitch) continue;
-        const d = Math.abs(st.time - this.time);
+        const d = Math.abs(st.time - at);
         if (d <= win && d < bestDist) { best = i; bestDist = d; }
       }
     }
     if (best >= 0) {
       this.results[best] = R.Hit;
       this.stats.hits++;
-      this.stats.timing.push(((this.time - this.song.notes[best].time) / this.opts.speed) * 1000);
+      this.stats.timing.push(((at - this.song.notes[best].time) / this.opts.speed) * 1000);
       this.events.onChange?.();
     } else {
       this.wrongNote(pitch, now, barAt(this.song, Math.max(0, this.time)));
@@ -365,6 +367,25 @@ export class PracticeEngine {
       }
     }
     return m;
+  }
+
+  /** Pitches that could legitimately be played right now (for guided mic detection). */
+  expectedNow(): number[] {
+    if (!this.playing || this.opts.mode === 'listen') return [];
+    const set = new Set<number>();
+    const s = this.steps[this.stepIdx];
+    if (this.opts.mode === 'wait' || this.waiting) {
+      s?.idx.forEach((i) => set.add(this.song.notes[i].pitch));
+    } else {
+      const win = Math.max(0.35, this.opts.hitWindowMs / 1000) * this.opts.speed;
+      for (let k = Math.max(0, this.stepIdx - 2); k < this.steps.length; k++) {
+        const st = this.steps[k];
+        if (st.time - this.time > win) break;
+        if (Math.abs(st.time - this.time) > win) continue;
+        st.idx.forEach((i) => this.results[i] === R.Pending && set.add(this.song.notes[i].pitch));
+      }
+    }
+    return [...set];
   }
 
   liveStats() {
