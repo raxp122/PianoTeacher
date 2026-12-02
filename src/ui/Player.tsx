@@ -12,6 +12,7 @@ import { practicePrefs, recordRun } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
 import { Row, Seg, Switch } from './controls';
+import { FEATURES } from '../features';
 import { Stage } from './Stage';
 import { MicHeard } from './MicHeard';
 import { TrackEditor } from './TrackEditor';
@@ -307,7 +308,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
           <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
         )}
         <Stage range={range} scene={scene} naming={s.naming} labels={s.showKeyLabels} />
-        <MicHeard />
+        {FEATURES.mic && <MicHeard />}
         {summary && (
           <div className="overlay">
             <div className="modal">

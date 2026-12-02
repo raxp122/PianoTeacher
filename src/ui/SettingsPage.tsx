@@ -1,4 +1,5 @@
 import { synth } from '../audio/synth';
+import { FEATURES } from '../features';
 import { useT } from '../i18n';
 import { mic } from '../input/mic';
 import { midi } from '../input/midi';
@@ -39,6 +40,8 @@ export function SettingsPage() {
         </Row>
       </div>
 
+      {FEATURES.mic && (
+        <>
       <h2>{t('micSection')}</h2>
       <p className="muted small" style={{ marginTop: 0 }}>{t('micHelp')}</p>
       <div className="card">
@@ -66,6 +69,8 @@ export function SettingsPage() {
           <input type="range" min={0} max={150} step={5} value={s.micLatencyMs} onChange={(e) => set({ micLatencyMs: Number(e.target.value) })} />
         </Row>
       </div>
+        </>
+      )}
 
       <h2>{t('sound')}</h2>
       <div className="card">

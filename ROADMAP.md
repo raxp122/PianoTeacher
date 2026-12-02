@@ -30,7 +30,8 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - **A-B loop** on bars.
 - End-of-run summary.
 
-## Fase 4 — Microfono ✅ (v2)
+## Fase 4 — Microfono ⏸️ (paused: hidden in the app, MIDI only)
+- Not reliable enough on a real piano; switched off via `src/features.ts`. Code and benchmark kept for a possible future attempt.
 - Pure, testable analyser (`src/audio/micAnalyzer.ts`) fed by an AudioWorklet (contiguous audio).
 - Onsets: spectral flux with noise-aware log compression + adaptive threshold (finds notes while others ring).
 - Two analyses per attack on windows starting at the onset (~85 ms fast answer, ~170 ms for low notes and the second hand); what was ringing before and the room-noise spectrum are subtracted.
