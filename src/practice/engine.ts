@@ -591,6 +591,22 @@ export class PracticeEngine {
     return m;
   }
 
+  /** Expected notes with their hand (before starting: the first chord). */
+  expectedWithHands(): { pitch: number; hand: Hand }[] {
+    if (!this.playing) return [...this.hints()].map(([pitch, hand]) => ({ pitch, hand }));
+    const set = new Set(this.expectedNow());
+    const out: { pitch: number; hand: Hand }[] = [];
+    const seen = new Set<string>();
+    for (let k = Math.max(0, this.stepIdx - 2); k < Math.min(this.steps.length, this.stepIdx + 3); k++) {
+      for (const i of this.steps[k].idx) {
+        const n = this.song.notes[i];
+        const key = `${n.pitch}${n.hand}`;
+        if (set.has(n.pitch) && !seen.has(key)) { seen.add(key); out.push({ pitch: n.pitch, hand: n.hand }); }
+      }
+    }
+    return out;
+  }
+
   /** Pitches that could legitimately be played right now (for guided mic detection). */
   expectedNow(): number[] {
     if (!this.playing || this.opts.mode === 'listen') return [];
