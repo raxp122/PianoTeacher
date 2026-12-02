@@ -5,6 +5,7 @@ import { inputBus } from './input/bus';
 import { attachComputerKeyboard } from './input/computerKeyboard';
 import { mic } from './input/mic';
 import { midi } from './input/midi';
+import { FEATURES } from './features';
 import { settings } from './state/settings';
 import { startWakeLockManager } from './state/wakeLock';
 import { useMic } from './state/useMic';
@@ -119,7 +120,7 @@ export function App() {
           ))}
         </nav>
         <div className="spacer" />
-        <MicButton />
+        {FEATURES.mic && <MicButton />}
         <MidiChip />
       </header>
       <main className="page">

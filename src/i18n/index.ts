@@ -11,8 +11,8 @@ const dict = {
   midiDenied: { it: 'Accesso MIDI negato', en: 'MIDI access denied' },
   midiUnsupported: { it: 'MIDI non supportato da questo browser', en: 'MIDI not supported by this browser' },
   midiUnsupportedHelp: {
-    it: 'Il cavo MIDI funziona con Chrome o Edge su Mac, Windows e Android. Su iPad/iPhone tutti i browser (anche Chrome) usano il motore di Safari, che non supporta Web MIDI: usa il portatile, oppure un browser per iOS con supporto MIDI come "Web MIDI Browser". Intanto puoi usare il microfono, la tastiera del computer o toccare i tasti.',
-    en: 'The MIDI cable works with Chrome or Edge on Mac, Windows and Android. On iPad/iPhone every browser (Chrome too) uses Safari\'s engine, which has no Web MIDI: use a laptop, or an iOS browser with MIDI support such as "Web MIDI Browser". Meanwhile you can use the microphone, the computer keyboard or tap the keys.',
+    it: 'Il cavo MIDI funziona con Chrome o Edge su Mac, Windows e Android. Su iPad/iPhone tutti i browser (anche Chrome) usano il motore di Safari, che non supporta Web MIDI: usa il portatile, oppure un browser per iOS con supporto MIDI come "Web MIDI Browser". Intanto puoi usare la tastiera del computer o toccare i tasti.',
+    en: 'The MIDI cable works with Chrome or Edge on Mac, Windows and Android. On iPad/iPhone every browser (Chrome too) uses Safari\'s engine, which has no Web MIDI: use a laptop, or an iOS browser with MIDI support such as "Web MIDI Browser". Meanwhile you can use the computer keyboard or tap the keys.',
   },
   freeTitle: { it: 'Suona libero', en: 'Free play' },
   freeHint: {
@@ -136,7 +136,7 @@ const dict = {
   micLastHeard: { it: 'Ultime note sentite', en: 'Last notes heard' },
   micNotSupported: { it: 'Microfono non disponibile in questo browser.', en: 'Microphone not available in this browser.' },
   flow: { it: 'Scorrimento fluido', en: 'Smooth flow' },
-  flowHelp: { it: 'Quanto il brano continua a scorrere aspettando la nota prima di fermarsi e tornare indietro. Utile con il microfono, che sente le note con un piccolo ritardo. 0 = si ferma subito sulla nota.', en: 'How long the song keeps scrolling while waiting for a note before stopping and gliding back. Useful with the microphone, which hears notes with a small delay. 0 = stop right on the note.' },
+  flowHelp: { it: 'Quanto il brano continua a scorrere aspettando la nota prima di fermarsi e tornare indietro: se suoni a tempo non si ferma mai. 0 = si ferma subito sulla nota.', en: 'How long the song keeps scrolling while waiting for a note before stopping and gliding back: if you play on time it never stops. 0 = stop right on the note.' },
   onlineSearch: { it: 'Cerca online', en: 'Search online' },
   onlinePlaceholder: { it: 'Es. minecraft sweden, interstellar, coldplay…', en: 'E.g. minecraft sweden, interstellar, coldplay…' },
   onlineHint: { it: 'Migliaia di MIDI gratuiti da BitMidi. Dello stesso brano esistono più versioni: ascolta l\'anteprima e scegli quella più "pianistica" (aggiungere "piano" alla ricerca aiuta).', en: 'Thousands of free MIDIs from BitMidi. Songs often have several versions: listen to the preview and pick the most piano-like one (adding "piano" to the search helps).' },
@@ -178,7 +178,7 @@ const dict = {
   recPractice: { it: 'Allenati su questa', en: 'Practise it' },
   rename: { it: 'Rinomina', en: 'Rename' },
   keepAwake: { it: 'Tieni lo schermo acceso mentre suoni', en: 'Keep the screen on while you play' },
-  keepAwakeHelp: { it: 'Il Mac non va in standby mentre un brano è in corso, il microfono è attivo, stai registrando o hai suonato negli ultimi 15 minuti.', en: 'Your computer won\'t sleep while a song is playing, the mic is on, you are recording, or you played in the last 15 minutes.' },
+  keepAwakeHelp: { it: 'Il Mac non va in standby mentre un brano è in corso, stai registrando o hai suonato negli ultimi 15 minuti.', en: 'Your computer won\'t sleep while a song is playing, you are recording, or you played in the last 15 minutes.' },
   micHeard: { it: '🎤 Sentito:', en: '🎤 Heard:' },
 } satisfies Record<string, { it: string; en: string }>;
 
