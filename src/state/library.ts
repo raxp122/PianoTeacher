@@ -3,6 +3,7 @@ import { builtinSongs } from '../songs/library';
 import { defaultImportOptions, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
+import { docFromSong, docToMidi, type EditorDoc } from '../editor/doc';
 
 export interface StoredSong {
   id: string;
@@ -10,6 +11,8 @@ export interface StoredSong {
   addedAt: number;
   data: ArrayBuffer;
   options: ImportOptions;
+  /** Present for songs created/edited in the editor (keeps it re-editable). */
+  editorDoc?: EditorDoc;
 }
 
 type Listener = () => void;
@@ -73,4 +76,34 @@ export async function loadSong(id: string): Promise<Song | null> {
 
 export async function getStored(id: string): Promise<StoredSong | undefined> {
   return dbGet<StoredSong>('songs', id);
+}
+
+/** Save an editor document as a library song (MIDI + the editable doc). */
+export async function saveEditorDoc(id: string, doc: EditorDoc): Promise<string> {
+  const prev = await dbGet<StoredSong>('songs', id);
+  const bytes = docToMidi(doc);
+  await dbPut<StoredSong>('songs', {
+    id,
+    title: doc.title,
+    addedAt: prev?.addedAt ?? Date.now(),
+    data: bytes.slice().buffer as ArrayBuffer,
+    options: defaultImportOptions(),
+    editorDoc: structuredClone(doc),
+  });
+  await load();
+  return id;
+}
+
+/**
+ * Document to edit for a song id. Built-in songs open as a copy (`copy`
+ * is true: saving creates a new song).
+ */
+export async function loadEditorDoc(id: string): Promise<{ doc: EditorDoc; copy: boolean } | null> {
+  const b = builtinSongs().find((s) => s.id === id);
+  if (b) return { doc: docFromSong(b, b.title.split(' / ')[0]), copy: true };
+  const s = await dbGet<StoredSong>('songs', id);
+  if (!s) return null;
+  if (s.editorDoc) return { doc: structuredClone(s.editorDoc), copy: false };
+  const song = midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options);
+  return { doc: docFromSong(song, s.title), copy: false };
 }

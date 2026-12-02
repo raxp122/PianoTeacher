@@ -46,6 +46,9 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Recording in Free play (starts on first note, includes pedal): playback, rename, export to .mid, "practise it" turns a recording into a song.
 - ⏳ Latency calibration helper.
 
+## Editor MIDI ✅
+- Piano-roll editor: mouse editing (add, move, resize, delete, undo/redo), hands, grid/length, BPM and time signature, zoom, playback, step input from the piano/computer keyboard, save to library (re-editable), export .mid. Any uploaded MIDI can be opened to simplify it; built-in songs open as a copy.
+
 ## Fase 6 — Spartito
 - Staff view (treble + bass) synchronized with playback (VexFlow / OpenSheetMusicDisplay).
 - MusicXML import (MuseScore export): hands, fingering, measures.

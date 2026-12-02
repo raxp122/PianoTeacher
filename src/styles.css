@@ -267,3 +267,16 @@ input[type='range'] { accent-color: var(--accent); }
 .reading-stage { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
 .staff { width: min(100%, 420px); height: auto; }
 .reading-feedback { min-height: 26px; font-size: 18px; font-weight: 600; }
+
+/* Editor (piano roll) */
+.title-input { font-weight: 600; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 5px 8px; width: 200px; }
+.title-input:hover, .title-input:focus { border-color: var(--border); background: var(--surface); outline: none; }
+.glyph { font-size: 17px; line-height: 1; font-family: 'Noto Music', 'Apple Symbols', 'Segoe UI Symbol', serif; }
+.roll { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--surface); }
+.roll-ruler { position: sticky; top: 0; z-index: 3; display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+.roll-corner { position: sticky; left: 0; width: 48px; flex: none; background: var(--surface); z-index: 4; }
+.ruler-svg { display: block; cursor: pointer; }
+.roll-body { display: flex; }
+.roll-keys { position: sticky; left: 0; z-index: 2; flex: none; display: block; cursor: pointer; }
+.roll-grid { display: block; touch-action: none; user-select: none; cursor: crosshair; }
+.roll-help { padding: 6px 12px; border-top: 1px solid var(--border); background: var(--surface); }

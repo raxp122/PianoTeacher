@@ -206,6 +206,21 @@ const dict = {
   backupConfirm: { it: 'Importando sostituisci tutti i dati attuali di questo browser con quelli del file. Continuare?', en: 'Importing replaces all current data in this browser with the file\'s. Continue?' },
   backupInvalid: { it: 'Questo file non è un backup di PianoTeacher.', en: 'This file is not a PianoTeacher backup.' },
   backupDone: { it: 'Backup importato. Ricarico l\'app…', en: 'Backup imported. Reloading…' },
+  edit: { it: 'Modifica', en: 'Edit' },
+  editorNew: { it: 'Crea un brano', en: 'Create a song' },
+  editorUntitled: { it: 'Nuovo brano', en: 'New song' },
+  editorTitle: { it: 'Titolo', en: 'Title' },
+  editorTimeSig: { it: 'Tempo', en: 'Time signature' },
+  editorLength: { it: 'Durata', en: 'Length' },
+  editorGrid: { it: 'Griglia', en: 'Grid' },
+  editorStep: { it: 'Scrivi suonando', en: 'Step input' },
+  editorStepHelp: { it: 'Scrivi suonando: clicca sul righello o sulla griglia per mettere il cursore rosso, poi suona note o accordi (cavo o tastiera del computer): vengono scritti con la durata scelta e il cursore avanza.', en: 'Step input: click the ruler or grid to place the red cursor, then play notes or chords (cable or computer keyboard): they are written with the chosen length and the cursor moves on.' },
+  editorHelp: { it: 'Clic = aggiungi nota (trascina per allungarla) · trascina una nota = sposta · bordo destro = durata · doppio clic o Canc = elimina · ↑/↓ = semitono (Shift: ottava) · ←/→ = sposta · Cmd+Z / Cmd+Shift+Z = annulla / ripeti · Cmd+S = salva', en: 'Click = add note (drag to lengthen) · drag a note = move · right edge = length · double-click or Delete = remove · ↑/↓ = semitone (Shift: octave) · ←/→ = move · Cmd+Z / Cmd+Shift+Z = undo / redo · Cmd+S = save' },
+  editorSaved: { it: 'Salvato in libreria', en: 'Saved to library' },
+  editorUnsaved: { it: 'Ci sono modifiche non salvate. Uscire comunque?', en: 'There are unsaved changes. Leave anyway?' },
+  editorPractice: { it: 'Salva e allenati', en: 'Save & practise' },
+  editorOpenHelp: { it: 'Apri nell\'editor (i brani inclusi si aprono come copia)', en: 'Open in the editor (built-in songs open as a copy)' },
+  editorSwapHand: { it: 'Cambia mano', en: 'Swap hand' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
