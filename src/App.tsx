@@ -15,6 +15,7 @@ import { Library } from './ui/Library';
 import { Player } from './ui/Player';
 import { Exercises } from './ui/Exercises';
 import { ReadingTrainer } from './ui/ReadingTrainer';
+import { Editor } from './ui/Editor';
 import { SettingsPage } from './ui/SettingsPage';
 
 type Route = string;
@@ -119,7 +120,7 @@ export function App() {
         <div className="brand"><div className="brand-dot" /><span>PianoTeacher</span></div>
         <nav className="nav">
           {tabs.map(([r, label]) => (
-            <button key={r} aria-current={route === r || (r === 'library' && route.startsWith('play/')) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => go(r)}>{label}</button>
+            <button key={r} aria-current={route === r || (r === 'library' && (route.startsWith('play/') || route.startsWith('editor/'))) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => go(r)}>{label}</button>
           ))}
         </nav>
         <div className="spacer" />
@@ -127,10 +128,11 @@ export function App() {
         <MidiChip />
       </header>
       <main className="page">
-        {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
+        {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
         {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
         {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
+        {route.startsWith('editor/') && <Editor key={route} songId={decodeURIComponent(route.slice(7))} go={go} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}
       </main>

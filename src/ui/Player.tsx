@@ -274,6 +274,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
         </button>
         <div className="spacer" />
         {stored && <button className="btn" onClick={() => setShowTracks(true)}>{t('trackEditor')}</button>}
+        <button className="btn" onClick={() => { location.hash = `#/editor/${encodeURIComponent(song.id)}`; }} title={t('editorOpenHelp')}>✎ {t('edit')}</button>
         <div className="popover-wrap">
           <button className="btn" onClick={() => setShowOpts((v) => !v)} aria-expanded={showOpts}>⚙ {t('options')}</button>
           {showOpts && (

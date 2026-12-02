@@ -20,7 +20,7 @@ function splitTitle(title: string, lang: 'it' | 'en') {
   return lang === 'it' ? parts[0] : parts[1];
 }
 
-export function Library({ open }: { open: (id: string) => void }) {
+export function Library({ open, edit }: { open: (id: string) => void; edit: (id: string) => void }) {
   const t = useT();
   const { lang } = settings.use();
   const stats = songStats.use();
@@ -69,6 +69,9 @@ export function Library({ open }: { open: (id: string) => void }) {
         <input ref={fileRef} type="file" accept=".mid,.midi,.kar,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
       </div>
       {error && <div className="notice" style={{ marginTop: 10 }}>{error}</div>}
+      <div style={{ marginTop: 10 }}>
+        <button className="btn" onClick={() => edit('new')}>✎ {t('editorNew')}</button>
+      </div>
 
       <h2>{t('yourSongs')}</h2>
       {imported && imported.length === 0 && <p className="muted small">{t('noImported')}</p>}
@@ -80,6 +83,7 @@ export function Library({ open }: { open: (id: string) => void }) {
               <span className="muted small">MIDI</span>
               {best(s.id)}
               <span className="spacer" />
+              <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); edit(s.id); }}>{t('edit')}</button>
               <button className="btn ghost small" onClick={(e) => {
                 e.stopPropagation();
                 if (confirm(t('confirmDelete'))) void deleteImported(s.id);
