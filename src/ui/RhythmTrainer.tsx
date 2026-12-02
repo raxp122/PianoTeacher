@@ -1,3 +1,4 @@
+import { settings } from '../state/settings';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
@@ -165,7 +166,7 @@ export function RhythmTrainer({ back }: { back: () => void }) {
 
   const tap = () => {
     if (phaseRef.current !== 'play' && phaseRef.current !== 'count') return;
-    const tt = (performance.now() - startPerf.current) / 1000;
+    const tt = (performance.now() - settings.get().inputLatencyMs - startPerf.current) / 1000;
     tapsRef.current = [...tapsRef.current, tt];
     setTaps(tapsRef.current);
   };

@@ -33,6 +33,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Diteggiatura suggerita** per le note che non ce l'hanno (1 = pollice … 5 = mignolo); quella della partitura resta intatta.
 - Riepilogo a fine brano, con le battute più difficili da ripassare.
 - Uscita MIDI: l'accompagnamento può suonare direttamente sul piano.
+- **Calibrazione della latenza** (Impostazioni → Dispositivi → Misura): suona un tasto su ogni clic e l'app compensa il ritardo di audio e cavo, così la modalità Ritmo e la lettura ritmica non ti danno in ritardo quando sei a tempo.
 
 ### Editor MIDI
 - Piano roll per **creare o modificare brani col mouse**: aggiungi, sposta, allunga ed elimina note, annulla/ripeti, mani, griglia, BPM e tempo in chiave.

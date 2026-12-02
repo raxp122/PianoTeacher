@@ -148,7 +148,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
     };
     raf = requestAnimationFrame(loop);
     const off = inputBus.subscribe((e) => {
-      const age = Math.max(0, performance.now() - e.time);
+      const age = Math.max(0, performance.now() - e.time + settings.get().inputLatencyMs);
       // Velocity is only meaningful from a real MIDI keyboard.
       if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
       else if (e.type === 'pedal') engine.pedal(e.down, age);
