@@ -68,7 +68,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       >
         <strong>{t('importMidi')}</strong>
         <span className="muted small">{t('dropHint')}</span>
-        <input ref={fileRef} type="file" accept=".mid,.midi,.kar,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
       </div>
       {error && <div className="notice" style={{ marginTop: 10 }}>{error}</div>}
       <div style={{ marginTop: 10 }}>
@@ -82,7 +82,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
           <div key={s.id} className="song-card" onClick={() => open(s.id)} role="button" tabIndex={0}>
             <div className="song-title">{s.title}</div>
             <div className="song-meta">
-              <span className="muted small">MIDI</span>
+              <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
               {best(s.id)}
               <span className="spacer" />
               <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); edit(s.id); }}>{t('edit')}</button>
