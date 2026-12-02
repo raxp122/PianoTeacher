@@ -8,6 +8,7 @@ export function Exercises({ open }: { open: (id: string) => void }) {
     { id: 'chords', title: t('exChords'), desc: t('exChordsDesc') },
     { id: 'ear-intervals', title: t('exEar'), desc: t('exEarDesc') },
     { id: 'technique', title: t('exTechnique'), desc: t('exTechniqueDesc') },
+    { id: 'keys', title: t('exKeys'), desc: t('exKeysDesc') },
   ];
   return (
     <div className="container">

@@ -289,6 +289,21 @@ const dict = {
   tt_chromatic: { it: 'Scala cromatica', en: 'Chromatic scale' },
   'tt_arp-major': { it: 'Arpeggio maggiore', en: 'Major arpeggio' },
   'tt_arp-minor': { it: 'Arpeggio minore', en: 'Minor arpeggio' },
+  exKeys: { it: 'Armature e circolo delle quinte', en: 'Key signatures & circle of fifths' },
+  exKeysDesc: { it: 'Esplora il circolo delle quinte e allenati a riconoscere le armature di chiave.', en: 'Explore the circle of fifths and learn to recognise key signatures.' },
+  keysCircle: { it: 'Circolo', en: 'Circle' },
+  keysQuiz: { it: 'Quiz', en: 'Quiz' },
+  keysNone: { it: 'nessuna alterazione', en: 'no accidentals' },
+  keysRelative: { it: 'Relativa', en: 'Relative' },
+  keysListen: { it: 'Ascolta l\'accordo', en: 'Hear the chord' },
+  keysPracticeScale: { it: 'Allena la scala', en: 'Practise the scale' },
+  keysTipIt: { it: 'In senso orario ogni tonalità aggiunge un ♯ (sale di una quinta); in senso antiorario aggiunge un ♭. Ogni maggiore ha una relativa minore con la stessa armatura, una terza minore sotto. Trucco: con i diesis la tonalità è un semitono sopra l\'ultimo ♯; con i bemolle è il penultimo ♭.', en: '' },
+  keysTipEn: { it: '', en: 'Clockwise each key adds a ♯ (up a fifth); counter-clockwise adds a ♭. Every major key has a relative minor with the same signature, a minor third below. Trick: with sharps the key is a semitone above the last ♯; with flats it is the second-to-last ♭.' },
+  keysLevelHelp: { it: 'Base: fino a 3 alterazioni. Completo: tutte le 15 tonalità.', en: 'Basic: up to 3 accidentals. Complete: all 15 keys.' },
+  keysAlsoMinor: { it: 'Anche le tonalità minori', en: 'Minor keys too' },
+  keysAlsoBass: { it: 'Anche in chiave di basso', en: 'Bass clef too' },
+  keysWhichMajor: { it: 'Di quale tonalità maggiore è questa armatura?', en: 'Which major key has this signature?' },
+  keysWhichMinor: { it: 'Di quale tonalità minore è questa armatura?', en: 'Which minor key has this signature?' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
