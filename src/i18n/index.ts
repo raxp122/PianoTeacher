@@ -52,9 +52,9 @@ const dict = {
   librarySub: { it: 'Scegli un brano o carica un file MIDI.', en: 'Pick a song or load a MIDI file.' },
   builtin: { it: 'Libreria inclusa', en: 'Built-in library' },
   yourSongs: { it: 'I tuoi brani', en: 'Your songs' },
-  importMidi: { it: 'Carica MIDI', en: 'Load MIDI' },
-  dropHint: { it: 'Trascina qui un file .mid oppure clicca per sceglierlo', en: 'Drop a .mid file here or click to choose one' },
-  importError: { it: 'File non valido: non sembra un MIDI.', en: 'Invalid file: not a MIDI.' },
+  importMidi: { it: 'Carica MIDI o MusicXML', en: 'Load MIDI or MusicXML' },
+  dropHint: { it: 'Trascina qui un file .mid, .musicxml o .mxl (export di MuseScore) oppure clicca per sceglierlo', en: 'Drop a .mid, .musicxml or .mxl file (MuseScore export) here, or click to choose one' },
+  importError: { it: 'File non valido: non sembra un MIDI o una partitura MusicXML.', en: 'Invalid file: not a MIDI or MusicXML score.' },
   noImported: { it: 'Nessun brano ancora: cercalo qui sopra o trascina un file .mid.', en: 'No songs yet: search above or drop a .mid file.' },
   delete: { it: 'Elimina', en: 'Delete' },
   confirmDelete: { it: 'Eliminare questo brano?', en: 'Delete this song?' },
@@ -269,6 +269,7 @@ const dict = {
   pathStart: { it: 'Inizia', en: 'Start' },
   pathLessons: { it: 'lezioni completate', en: 'lessons completed' },
   viewToggle: { it: 'Cambia vista: note che cadono / spartito', en: 'Switch view: falling notes / sheet music' },
+  editorMade: { it: 'Creato da te', en: 'Made by you' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

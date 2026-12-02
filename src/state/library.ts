@@ -4,6 +4,7 @@ import { defaultImportOptions, midiToSong, parseMidi, type ImportOptions } from 
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
 import { docFromSong, docToMidi, type EditorDoc } from '../editor/doc';
+import { parseMusicXml, unzipMxl } from '../songs/musicxml';
 
 export interface StoredSong {
   id: string;
@@ -13,6 +14,8 @@ export interface StoredSong {
   options: ImportOptions;
   /** Present for songs created/edited in the editor (keeps it re-editable). */
   editorDoc?: EditorDoc;
+  /** Original MusicXML for scores imported from MuseScore & co. (keeps fingering, pedal, hands). */
+  musicxml?: string;
 }
 
 type Listener = () => void;
@@ -41,6 +44,7 @@ export function useImportedSongs(): StoredSong[] | null {
 }
 
 export async function importMidiFile(file: File): Promise<string> {
+  if (/\.(musicxml|xml|mxl)$/i.test(file.name)) return importMusicXmlFile(file);
   const data = await file.arrayBuffer();
   const title = file.name.replace(/\.(mid|midi|kar)$/i, '').replace(/[_-]+/g, ' ').trim();
   return importMidiData(data, title, `import-${Date.now().toString(36)}`);
@@ -71,6 +75,7 @@ export async function loadSong(id: string): Promise<Song | null> {
   if (b) return b;
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
+  if (s.musicxml && !s.editorDoc) return { ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title };
   return midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options);
 }
 
@@ -89,6 +94,7 @@ export async function saveEditorDoc(id: string, doc: EditorDoc): Promise<string>
     data: bytes.slice().buffer as ArrayBuffer,
     options: defaultImportOptions(),
     editorDoc: structuredClone(doc),
+    musicxml: undefined,
   });
   await load();
   return id;
@@ -104,6 +110,22 @@ export async function loadEditorDoc(id: string): Promise<{ doc: EditorDoc; copy:
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
   if (s.editorDoc) return { doc: structuredClone(s.editorDoc), copy: false };
+  if (s.musicxml) return { doc: docFromSong(parseMusicXml(s.musicxml, s.id, s.title), s.title), copy: false };
   const song = midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options);
   return { doc: docFromSong(song, s.title), copy: false };
+}
+
+/** Import a MusicXML score (.musicxml / .xml / compressed .mxl). */
+export async function importMusicXmlFile(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const xml = /\.mxl$/i.test(file.name) ? await unzipMxl(buf) : new TextDecoder().decode(buf);
+  const id = `xml-${Date.now().toString(36)}`;
+  const fallback = file.name.replace(/\.(musicxml|xml|mxl)$/i, '').replace(/[_-]+/g, ' ').trim();
+  const song = parseMusicXml(xml, id, fallback); // throws if not a score
+  const midi = docToMidi(docFromSong(song));
+  await dbPut<StoredSong>('songs', {
+    id, title: song.title, addedAt: Date.now(), data: midi.slice().buffer as ArrayBuffer, options: defaultImportOptions(), musicxml: xml,
+  });
+  await load();
+  return id;
 }
