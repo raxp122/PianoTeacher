@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { builtinSongs } from '../../songs/library';
+import { allSteps, satisfies } from '../curriculum';
+import { emitDone } from '../events';
+import { nextLesson, pathProgress } from '../progress';
+
+describe('guided path', () => {
+  it('only references existing songs and has unique ids', () => {
+    const ids = new Set(builtinSongs().map((s) => s.id));
+    const steps = allSteps();
+    for (const s of steps) if (s.kind === 'song') expect(ids.has(s.songId), s.songId).toBe(true);
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+  });
+
+  it('matches completed activities to steps (harder settings count)', () => {
+    const step = allSteps().find((s) => s.id === 'l4c')!; // twinkle both rhythm 75%
+    const base = { kind: 'song' as const, songId: 'twinkle', hands: 'both' as const, mode: 'rhythm' as const, speed: 0.8, accuracy: 0.8, pedal: null };
+    expect(satisfies(step, base)).toBe(true);
+    expect(satisfies(step, { ...base, mode: 'wait' })).toBe(false);
+    expect(satisfies(step, { ...base, accuracy: 0.6 })).toBe(false);
+    expect(satisfies(step, { ...base, hands: 'R' })).toBe(false);
+    const rd = allSteps().find((s) => s.id === 'l2a')!; // treble, any octave
+    expect(satisfies(rd, { kind: 'reading', clefMode: 'treble', ledger: 1, accidentals: false, anyOctave: false, accuracy: 0.9 })).toBe(true);
+    const ped = allSteps().find((s) => s.id === 'l10a')!;
+    expect(satisfies(ped, { kind: 'song', songId: 'ex-legato-pedal', hands: 'both', mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: null })).toBe(false);
+    expect(satisfies(ped, { kind: 'song', songId: 'ex-legato-pedal', hands: 'both', mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: 0.8 })).toBe(true);
+  });
+
+  it('ticks steps when activities are done and moves to the next lesson', () => {
+    expect(nextLesson(pathProgress.get().done)?.id).toBe('l1');
+    for (const hands of ['R', 'L', 'both'] as const) {
+      emitDone({ kind: 'song', songId: 'ex-five-finger-c', hands, mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: null });
+    }
+    expect(Object.keys(pathProgress.get().done)).toEqual(['l1a', 'l1b', 'l1c']);
+    expect(nextLesson(pathProgress.get().done)?.id).toBe('l2');
+  });
+});

@@ -10,6 +10,8 @@ import { settings } from './state/settings';
 import { startWakeLockManager } from './state/wakeLock';
 import { startActivityTracker } from './state/activity';
 import { Progress } from './ui/Progress';
+import { PathPage } from './ui/PathPage';
+import './path/progress';
 import { useMic } from './state/useMic';
 import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
@@ -114,6 +116,7 @@ export function App() {
   const [route, go] = useRoute();
   const tabs: [Route, string][] = [
     ['library', t('navLibrary')],
+    ['path', t('navPath')],
     ['exercises', t('navExercises')],
     ['progress', t('navProgress')],
     ['free', t('navFree')],
@@ -142,6 +145,7 @@ export function App() {
         {route === 'exercises/ear-intervals' && <TheoryTrainer key={route} kind="intervals" forceMode="ear" back={() => go('exercises')} />}
         {route === 'exercises/ear-chords' && <TheoryTrainer key={route} kind="chords" forceMode="ear" back={() => go('exercises')} />}
         {route.startsWith('editor/') && <Editor key={route} songId={decodeURIComponent(route.slice(7))} go={go} />}
+        {route === 'path' && <PathPage go={go} />}
         {route === 'progress' && <Progress open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}

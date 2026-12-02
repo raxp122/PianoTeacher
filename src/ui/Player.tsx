@@ -14,6 +14,7 @@ import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
 import { Row, Seg, Switch } from './controls';
 import { FEATURES } from '../features';
+import { emitDone } from '../path/events';
 import { Stage } from './Stage';
 import { MicHeard } from './MicHeard';
 import { TrackEditor } from './TrackEditor';
@@ -84,6 +85,10 @@ function PlayerInner({ song, stored, back, onReimport }: {
       silenceAll();
       if (engine.opts.mode === 'listen') return;
       recordRun(song.id, sum, true);
+      emitDone({
+        kind: 'song', songId: song.id, hands: engine.opts.hands, mode: engine.opts.mode, speed: sum.speed, accuracy: sum.accuracy,
+        pedal: sum.pedal ? sum.pedal.ok / Math.max(1, sum.pedal.ok + sum.pedal.missed) : null,
+      });
       setLastErrors(sum.errorsByBar);
       setSummary(sum);
       if (sum.nextSpeed !== sum.speed) practicePrefs.set({ speed: sum.nextSpeed });

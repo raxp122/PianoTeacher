@@ -11,10 +11,11 @@ import {
 import { Row, Seg, Switch } from './controls';
 import { Stage } from './Stage';
 import { Staff } from './Staff';
+import { emitDone } from '../path/events';
 
 type ClefMode = 'treble' | 'bass' | 'both';
 
-const store = createStore('pt.reading', {
+export const readingStore = createStore('pt.reading', {
   clefMode: 'treble' as ClefMode,
   ledger: 1,
   accidentals: false,
@@ -38,7 +39,7 @@ function spell(pitch: number): WrittenNote {
 export function ReadingTrainer({ back }: { back: () => void }) {
   const t = useT();
   const s = settings.use();
-  const r = store.use();
+  const r = readingStore.use();
   const clefs: Clef[] = r.clefMode === 'both' ? ['treble', 'bass'] : [r.clefMode];
   const deck = useMemo(() => buildDeck({ clefs, ledger: r.ledger, accidentals: r.accidentals }), [r.clefMode, r.ledger, r.accidentals]);
   const [running, setRunning] = useState(false);
@@ -52,7 +53,7 @@ export function ReadingTrainer({ back }: { back: () => void }) {
   cardRef.current = card;
 
   const next = (last: string | null) => {
-    const c = pickCard(deck, store.get().stats, last);
+    const c = pickCard(deck, readingStore.get().stats, last);
     setCard(c);
     setState('idle');
     setGhost(null);
@@ -74,14 +75,19 @@ export function ReadingTrainer({ back }: { back: () => void }) {
       const c = cardRef.current;
       if (e.type !== 'noteon' || !c || state === 'ok') return;
       const ms = performance.now() - shownAt.current;
-      if (isAnswer(c, e.pitch, store.get().anyOctave)) {
+      if (isAnswer(c, e.pitch, readingStore.get().anyOctave)) {
         setState('ok');
         const firstTry = misses === 0;
-        store.set({ stats: { ...store.get().stats, [c.id]: grade(store.get().stats[c.id], firstTry, ms) } });
+        readingStore.set({ stats: { ...readingStore.get().stats, [c.id]: grade(readingStore.get().stats[c.id], firstTry, ms) } });
         const res = [...results, { card: c, ok: firstTry, ms }];
         setResults(res);
         window.setTimeout(() => {
-          if (res.length >= SESSION) { setRunning(false); setCard(null); }
+          if (res.length >= SESSION) {
+            setRunning(false);
+            setCard(null);
+            const p = readingStore.get();
+            emitDone({ kind: 'reading', clefMode: p.clefMode, ledger: p.ledger, accidentals: p.accidentals, anyOctave: p.anyOctave, accuracy: res.filter((x) => x.ok).length / res.length });
+          }
           else next(c.id);
         }, 450);
       } else {
@@ -137,17 +143,17 @@ export function ReadingTrainer({ back }: { back: () => void }) {
             )}
             <div className="card" style={{ marginTop: 14 }}>
               <Row label={t('readingClef')}>
-                <Seg value={r.clefMode} onChange={(v) => store.set({ clefMode: v })}
+                <Seg value={r.clefMode} onChange={(v) => readingStore.set({ clefMode: v })}
                   options={[['treble', t('clefTreble')], ['bass', t('clefBass')], ['both', t('clefBoth')]]} />
               </Row>
               <Row label={t('readingLedger')}>
-                <Seg value={r.ledger} onChange={(v) => store.set({ ledger: v })} options={[[0, '0'], [1, '1'], [2, '2'], [3, '3']]} />
+                <Seg value={r.ledger} onChange={(v) => readingStore.set({ ledger: v })} options={[[0, '0'], [1, '1'], [2, '2'], [3, '3']]} />
               </Row>
               <Row label={t('readingAccidentals')}>
-                <Switch checked={r.accidentals} onChange={(v) => store.set({ accidentals: v })} />
+                <Switch checked={r.accidentals} onChange={(v) => readingStore.set({ accidentals: v })} />
               </Row>
               <Row label={t('readingAnyOctave')} help={t('readingAnyOctaveHelp')}>
-                <Switch checked={r.anyOctave} onChange={(v) => store.set({ anyOctave: v })} />
+                <Switch checked={r.anyOctave} onChange={(v) => readingStore.set({ anyOctave: v })} />
               </Row>
             </div>
             <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>

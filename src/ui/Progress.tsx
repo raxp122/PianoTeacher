@@ -4,12 +4,9 @@ import { activity, addDays, bestStreak, dayKey, stars, streak } from '../state/a
 import { useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
 import { settings } from '../state/settings';
-import { createStore } from '../state/store';
 import type { CardStat } from '../theory/reading';
-
-// Read-only views of the exercise stores (same keys as the trainers).
-const reading = createStore('pt.reading', { stats: {} as Record<string, CardStat> });
-const theory = createStore('pt.theory', { stats: {} as Record<string, CardStat> });
+import { readingStore } from './ReadingTrainer';
+import { theoryStore } from './TheoryTrainer';
 
 const fmtMin = (sec: number) => (sec < 3600 ? `${Math.round(sec / 60)} min` : `${(sec / 3600).toFixed(1)} h`);
 
@@ -27,8 +24,8 @@ export function Progress({ open }: { open: (id: string) => void }) {
   const { days } = activity.use();
   const ss = songStats.use();
   const imported = useImportedSongs() ?? [];
-  const rd = reading.use().stats;
-  const th = theory.use().stats;
+  const rd = readingStore.use().stats;
+  const th = theoryStore.use().stats;
 
   const today = dayKey();
   const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
