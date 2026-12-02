@@ -10,6 +10,7 @@ export function Exercises({ open }: { open: (id: string) => void }) {
     { id: 'technique', title: t('exTechnique'), desc: t('exTechniqueDesc') },
     { id: 'keys', title: t('exKeys'), desc: t('exKeysDesc') },
     { id: 'rhythm', title: t('exRhythm'), desc: t('exRhythmDesc') },
+    { id: 'sight', title: t('exSight'), desc: t('exSightDesc') },
   ];
   return (
     <div className="container">

@@ -43,6 +43,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Lettura delle note**: chiave di violino o di basso, linee addizionali, alterazioni.
 - **Intervalli** e **accordi con rivolti**: riconoscili sul pentagramma oppure suonali.
 - **Orecchio**: riconosci intervalli e accordi ascoltandoli.
+- **Lettura a prima vista**: melodie sempre nuove generate per il tuo livello (5 livelli, una o due mani), da leggere sullo spartito e suonare subito.
 - **Lettura ritmica**: leggi un ritmo e battilo a tempo col metronomo; vedi quali note hai mancato e se tendi ad anticipare o ritardare.
 - **Armature e circolo delle quinte**: cerchio interattivo (armatura, relativa minore, accordo, scala da allenare) e quiz per riconoscere le armature.
 - **Scale e arpeggi** in tutte le tonalità (maggiori, minori naturali/armoniche/melodiche, cromatica), 1 o 2 ottave, col metronomo e la diteggiatura.

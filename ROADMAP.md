@@ -61,7 +61,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Rhythm reading: generated 4/4 rhythms (4 levels: up to sixteenths, dots, syncopation, rests) on a rhythm staff with beams; tap after a count-in (any key or on-screen pad), timing feedback per note, early/late tendency, extra taps.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
 - ✅ Technique: scales (major, natural/harmonic/melodic minor, chromatic) and arpeggios in all 12 keys, 1–2 octaves, quarters/eighths, any BPM — generated as practice songs with metronome, count-in and key-aware suggested fingering; stats and stars per exercise.
-- Random sight-reading generator calibrated on your level.
+- ✅ Sight-reading generator: 5 levels (five-finger C → 4 accidentals, minor keys, 3/4, dotted rhythms, broken-chord left hand), hands R/L/both, 4 or 8 bars; melodies follow a bar harmony (I-IV-V) and end on the tonic; open in sheet view + wait mode, *New melody* in the player.
 
 ## Fase 8 — Percorso e progressi
 - ✅ **Guided path**: 14 lessons in 4 units (first steps, reading & listening, chords & pedal, first repertoire). Each lesson has a short explanation and steps (a song with given hands/mode/speed/pedal or an exercise with given options, with a target score). *Start* opens the activity pre-configured; steps tick automatically whenever the goal is reached.

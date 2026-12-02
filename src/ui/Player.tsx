@@ -18,6 +18,8 @@ import { Row, Seg, Switch } from './controls';
 import { FEATURES } from '../features';
 import { emitDone } from '../path/events';
 import { Stage } from './Stage';
+import { openNewSight, sightPrefs } from './SightPage';
+import { parseSightId } from '../songs/sight';
 import { MicHeard } from './MicHeard';
 import { TrackEditor } from './TrackEditor';
 
@@ -290,6 +292,12 @@ function PlayerInner({ song, stored, back, onReimport }: {
         </button>
         <div className="spacer" />
         {stored && !stored.musicxml && !stored.editorDoc && <button className="btn" onClick={() => setShowTracks(true)}>{t('trackEditor')}</button>}
+        {song.id.startsWith('sight:') && (
+          <button className="btn primary" onClick={() => {
+            const sp = parseSightId(song.id);
+            openNewSight((r) => { location.hash = `#/${r}`; }, sp ? { level: sp.level, hands: sp.hands, bars: sp.bars, bpm: sp.bpm } : sightPrefs.get());
+          }}>↻ {t('sightNew')}</button>
+        )}
         <button className="btn" onClick={() => { location.hash = `#/editor/${encodeURIComponent(song.id)}`; }} title={t('editorOpenHelp')}>✎ {t('edit')}</button>
         <div className="popover-wrap">
           <button className="btn" onClick={() => setShowOpts((v) => !v)} aria-expanded={showOpts}>⚙ {t('options')}</button>

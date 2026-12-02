@@ -319,6 +319,17 @@ const dict = {
   rhythmNew: { it: 'Nuovo ritmo', en: 'New rhythm' },
   rhythmTap: { it: 'Tocca qui per battere', en: 'Tap here' },
   average: { it: 'media', en: 'average' },
+  exSight: { it: 'Lettura a prima vista', en: 'Sight-reading' },
+  exSightDesc: { it: 'Melodie sempre nuove, generate per il tuo livello, da leggere e suonare subito.', en: 'Always-new melodies generated for your level, to read and play at once.' },
+  sightHelp: { it: 'Ogni volta una melodia nuova: leggila sullo spartito e suonala senza averla mai vista. Si apre in vista spartito e in modalità Attesa; quando va bene prova in Ritmo.', en: 'A new melody every time: read it on the staff and play it without having seen it before. It opens in sheet view and Wait mode; when it goes well, try Rhythm mode.' },
+  sightGenerate: { it: 'Genera e suona', en: 'Generate & play' },
+  sightNew: { it: 'Nuova melodia', en: 'New melody' },
+  sightTip: { it: 'Consiglio: prima di suonare dai un\'occhiata a tonalità, tempo e note più alte e più basse. Non fermarti sugli errori: la lettura a prima vista si allena andando avanti.', en: 'Tip: before playing, glance at the key, the time signature and the highest and lowest notes. Do not stop on mistakes: sight-reading is trained by keeping going.' },
+  sightL1: { it: 'Destra in posizione di 5 dita, Do maggiore, semiminime e minime, gradi congiunti.', en: 'Right hand in five-finger position, C major, quarters and halves, steps.' },
+  sightL2: { it: 'Salti di terza, Sol e Fa maggiore, semibrevi e minime puntate, sinistra a note lunghe.', en: 'Thirds, G and F major, whole and dotted half notes, left hand long notes.' },
+  sightL3: { it: 'Un\'ottava, crome, fino a 2 alterazioni e La minore, anche in 3/4, sinistra a minime.', en: 'An octave, eighths, up to 2 accidentals and A minor, 3/4 too, left hand in halves.' },
+  sightL4: { it: 'Salti fino alla sesta, ritmi puntati, tonalità minori, sinistra ad accordi spezzati.', en: 'Leaps up to a sixth, dotted rhythms, minor keys, broken-chord left hand.' },
+  sightL5: { it: 'Fino a 4 alterazioni, estensione ampia, semicrome.', en: 'Up to 4 accidentals, wide range, sixteenths.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
