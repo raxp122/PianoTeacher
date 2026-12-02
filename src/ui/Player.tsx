@@ -7,6 +7,7 @@ import { mic } from '../input/mic';
 import { getKeyboardBases, setKeyboardBase, setKeyboardResolver } from '../input/computerKeyboard';
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
+import { SheetScene } from '../practice/sheet';
 import { barAt, songRange, type Song } from '../songs/types';
 import { getStored, loadSong, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun } from '../state/practice';
@@ -229,6 +230,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
     return () => window.removeEventListener('keydown', on);
   });
 
+  const sheet = useMemo(() => new SheetScene(engine), [engine]);
   const range = useMemo(() => songRange(song), [song]);
   const o = engine.opts;
   const curBar = barAt(song, Math.max(0, engine.time));
@@ -267,6 +269,11 @@ function PlayerInner({ song, stored, back, onReimport }: {
           <input type="range" min={0.25} max={1.5} step={0.05} value={o.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
           <b>{Math.round(o.speed * 100)}%</b>
         </div>
+        <button className="btn icon" title={t('viewToggle')} aria-label={t('viewToggle')}
+          onClick={() => settings.set({ playerView: s.playerView === 'sheet' ? 'falling' : 'sheet' })}
+          style={s.playerView === 'sheet' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
+          {s.playerView === 'sheet' ? '▥' : '𝄞'}
+        </button>
         <button className="btn icon" aria-pressed={o.metronome !== 'off'} title={t('metronome')} aria-label={t('metronome')}
           onClick={() => set({ metronome: o.metronome === 'off' ? 'beat' : 'off' })}
           style={o.metronome !== 'off' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
@@ -335,7 +342,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
         {!statusText && !engine.playing && !summary && (
           <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
         )}
-        <Stage range={range} scene={scene} naming={s.naming} labels={s.showKeyLabels} />
+        <Stage range={range} scene={s.playerView === 'sheet' ? sheet : scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={s.playerView === 'sheet' ? 0.22 : 0.28} />
         {FEATURES.mic && <MicHeard />}
         {summary && (
           <div className="overlay">

@@ -49,8 +49,8 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 ## Editor MIDI ✅
 - Piano-roll editor: mouse editing (add, move, resize, delete, undo/redo), hands, grid/length, BPM and time signature, zoom, playback, step input from the piano/computer keyboard, save to library (re-editable), export .mid. Any uploaded MIDI can be opened to simplify it; built-in songs open as a copy.
 
-## Fase 6 — Spartito
-- Staff view (treble + bass) synchronized with playback (VexFlow / OpenSheetMusicDisplay).
+## Fase 6 — Spartito 🚧
+- ✅ Sheet view in the player: scrolling grand staff against a fixed playhead (proportional spacing, note shapes by duration, accidentals spelled by melodic direction, ledger lines, chords, fingering, pedal marks, hit/miss colours). Toggle with the falling-notes view. (Simplified: no beams or rests.)
 - MusicXML import (MuseScore export): hands, fingering, measures.
 - Fingering display; automatic fingering suggestions later.
 

@@ -20,7 +20,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Caricamento MIDI** (trascina il file o sceglilo) con **separazione automatica delle mani**, correggibile da "Mani e tracce".
 
 ### Allenamento
-- Note che cadono sulla tastiera, colorate per mano, con diteggiatura quando c'è.
+- Note che cadono sulla tastiera, colorate per mano, con diteggiatura quando c'è, oppure **vista spartito**: doppio pentagramma che scorre sotto una linea di lettura.
 - Modalità **Attesa** (il brano aspetta le note giuste, con scorrimento fluido senza scatti), **Ritmo** (punteggio sul tempo) e **Ascolta**.
 - **Mani separate**: l'altra mano la suona l'app o resta muta.
 - Accordi tutti insieme, con tolleranza regolabile, o una nota alla volta.
