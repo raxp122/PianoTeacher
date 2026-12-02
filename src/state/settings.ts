@@ -30,6 +30,8 @@ export interface Settings {
   playerView: 'falling' | 'sheet';
   /** Suggest fingering for notes that have none. */
   suggestFingering: boolean;
+  /** Measured input latency (ms) subtracted from every note/pedal timing. */
+  inputLatencyMs: number;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -45,6 +47,7 @@ export const settings = createStore<Settings>('pt.settings', {
   micMode: 'poly',
   micSensitivity: 1,
   micLatencyMs: 20,
+  inputLatencyMs: 0,
   keepAwake: true,
   keyboardFollow: true,
   computerKeyLabels: 'auto',

@@ -8,6 +8,7 @@ import { useMic } from '../state/useMic';
 import { settings, type Accent } from '../state/settings';
 import { useMidi } from '../state/useMidi';
 import { BackupSection } from './BackupSection';
+import { LatencyCalibration } from './LatencyCalibration';
 import { Row, Seg, Switch } from './controls';
 
 const ACCENTS: [Accent, string][] = [
@@ -39,6 +40,7 @@ export function SettingsPage() {
             {t('testOutput')}
           </button>
         </Row>
+        <LatencyCalibration />
       </div>
 
       {FEATURES.mic && (

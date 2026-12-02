@@ -44,7 +44,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Sustain pedal training: pedal lane coloured by result, "pedal down/up" cues, live foot-vs-song indicator, score in the summary, "legato pedal" exercise. When not practising it, the app does the pedal itself (app sound and piano via MIDI CC64).
 - ✅ Dynamics (velocity) check with "louder/softer" feedback (MIDI cable).
 - ✅ Recording in Free play (starts on first note, includes pedal): playback, rename, export to .mid, "practise it" turns a recording into a song.
-- ⏳ Latency calibration helper.
+- ✅ Latency calibration: tap-along test (any key on each click, median delay) in Settings → Devices; the value compensates note/pedal timing in the player and in rhythm reading.
 
 ## Editor MIDI ✅
 - Piano-roll editor: mouse editing (add, move, resize, delete, undo/redo), hands, grid/length, BPM and time signature, zoom, playback, step input from the piano/computer keyboard, save to library (re-editable), export .mid. Any uploaded MIDI can be opened to simplify it; built-in songs open as a copy.
