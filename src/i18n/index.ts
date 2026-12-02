@@ -249,6 +249,19 @@ const dict = {
   exIntervalsDesc: { it: 'Riconosci gli intervalli sul pentagramma o suonali sopra una nota data.', en: 'Recognise intervals on the staff or play them above a given note.' },
   exChordsDesc: { it: 'Triadi maggiori, minori, diminuite e aumentate, con i rivolti: leggile o suonale.', en: 'Major, minor, diminished and augmented triads with inversions: read or play them.' },
   exEarDesc: { it: 'Ascolta intervalli e accordi e riconoscili senza guardare.', en: 'Hear intervals and chords and recognise them without looking.' },
+  navProgress: { it: 'Progressi', en: 'Progress' },
+  progressTitle: { it: 'I tuoi progressi', en: 'Your progress' },
+  streak: { it: 'giorni di fila', en: 'day streak' },
+  bestStreak: { it: 'Record', en: 'Best' },
+  streakHelp: { it: 'Un giorno conta se suoni almeno 1 minuto.', en: 'A day counts if you play at least 1 minute.' },
+  today: { it: 'oggi', en: 'today' },
+  last7: { it: 'ultimi 7 giorni', en: 'last 7 days' },
+  total: { it: 'in totale', en: 'in total' },
+  last14: { it: 'Ultime due settimane', en: 'Last two weeks' },
+  readingKnown: { it: 'note che leggi con sicurezza', en: 'notes you read confidently' },
+  theoryKnown: { it: 'intervalli/accordi padroneggiati', en: 'intervals/chords mastered' },
+  noSongStats: { it: 'Completa un brano per vedere qui le tue stelle.', en: 'Finish a song to see your stars here.' },
+  runs: { it: 'esecuzioni', en: 'runs' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
