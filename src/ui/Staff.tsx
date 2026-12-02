@@ -1,4 +1,5 @@
 import { BOTTOM_LINE, diatonic, type Clef, type WrittenNote } from '../theory/reading';
+import { signatureSteps } from '../theory/keys';
 
 interface Props {
   clef: Clef;
@@ -6,6 +7,8 @@ interface Props {
   /** Several notes: drawn as a chord (same time) or melodically (side by side). */
   notes?: WrittenNote[];
   layout?: 'chord' | 'melodic';
+  /** Key signature: n sharps (n > 0) or flats (n < 0), drawn after the clef. */
+  keySig?: number;
   /** Colour state of the note head. */
   state?: 'idle' | 'ok' | 'bad';
   /** A wrongly played note shown faintly (same clef). */
@@ -15,7 +18,7 @@ interface Props {
 const S = 14; // distance between staff lines (px)
 
 /** Single staff with clef and one note (SVG, scales with its container). */
-export function Staff({ clef, note, notes, layout = 'chord', state = 'idle', ghost }: Props) {
+export function Staff({ clef, note, notes, layout = 'chord', state = 'idle', ghost, keySig = 0 }: Props) {
   const width = 260;
   const top = 5 * S; // room for ledger lines above
   const height = top + 4 * S + 5 * S;
@@ -96,6 +99,10 @@ export function Staff({ clef, note, notes, layout = 'chord', state = 'idle', gho
       ) : (
         <text x={16} y={top + S * 2.6} fontSize={S * 3.6} fill="var(--text)" fontFamily="'Bravura', 'Noto Music', 'Apple Symbols', 'Segoe UI Symbol', serif">𝄢</text>
       )}
+      {signatureSteps(keySig, clef).map((st, i) => (
+        <text key={`ks${i}`} x={64 + i * 12} y={bottomY - (st * S) / 2 + (keySig > 0 ? 6 : 4)} fontSize={S * 1.75}
+          textAnchor="middle" fill="var(--text)" fontFamily="serif">{keySig > 0 ? '♯' : '♭'}</text>
+      ))}
       {ghost && head(ghost, x + 46, 'var(--bad)', 0.45)}
       {note && head(note, x, color)}
       {notes && layout === 'melodic' && notes.map((n, i) => <g key={i}>{head(n, x - 30 + i * 60, color)}</g>)}

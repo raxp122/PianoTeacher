@@ -57,7 +57,8 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 ## Fase 7 — Teoria ed ear training 🚧
 - ✅ Note reading (treble/bass/both, ledger lines, accidentals) with spaced repetition and per-note progress.
 - ✅ Intervals and chords (triads, inversions): recognise on the staff, play on the keyboard, or by ear; correct spelling, spaced repetition.
-- Note reading (treble/bass), intervals, scales, chords & inversions, key signatures, circle of fifths, rhythm reading.
+- ✅ Key signatures & circle of fifths: interactive circle (major/relative minor, signature on the staff, hear the chord, practise the scale) and a recognition quiz (treble/bass, up to 7 accidentals, minor keys) with spaced repetition.
+- ⏳ Rhythm reading.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
 - ✅ Technique: scales (major, natural/harmonic/melodic minor, chromatic) and arpeggios in all 12 keys, 1–2 octaves, quarters/eighths, any BPM — generated as practice songs with metronome, count-in and key-aware suggested fingering; stats and stars per exercise.
 - Random sight-reading generator calibrated on your level.
