@@ -51,7 +51,8 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - MusicXML import (MuseScore export): hands, fingering, measures.
 - Fingering display; automatic fingering suggestions later.
 
-## Fase 7 — Teoria ed ear training
+## Fase 7 — Teoria ed ear training 🚧
+- ✅ Note reading (treble/bass/both, ledger lines, accidentals) with spaced repetition and per-note progress.
 - Note reading (treble/bass), intervals, scales, chords & inversions, key signatures, circle of fifths, rhythm reading.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
 - Technique: scales and arpeggios with metronome.
@@ -62,5 +63,6 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - **Spaced repetition** (SM-2 style) for theory cards and difficult bars.
 - Stats: practice time, streaks, accuracy per song, **error heat-map per bar** with "practice the hard bars".
 - Gamification: stars per song, streaks.
-- Profiles; full **backup export/import** (JSON) to move between devices.
+- ✅ Full **backup export/import** (JSON: settings, progress, uploaded songs, recordings).
+- Profiles.
 - PWA: installable, works offline.
