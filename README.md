@@ -1,22 +1,90 @@
 # PianoTeacher
 
-A web app to learn to play the piano, with MIDI cable support (and microphone, coming).
+Web app per imparare a suonare il pianoforte collegando il piano digitale con un cavo MIDI. Interfaccia in italiano e inglese.
 
-**Live:** published on GitHub Pages from `main`.
+**Online:** https://raxp122.github.io/PianoTeacher/ (pubblicata automaticamente da `main` con GitHub Pages).
 
-## Features (so far)
-- Connect your digital piano via USB-MIDI (Chrome / Edge on Mac, Windows, Android; Web MIDI is not available on iOS).
-- Free play: real-time note, interval and chord recognition.
-- Song library (public-domain pieces + exercises) and MIDI import with automatic hand separation.
-- Practice modes: **wait** (stops until you play the right notes), **rhythm** (scored timing), **listen**.
-- Hands separately (other hand played by the app or muted), speed control, adaptive tempo, A-B loop on bars, error heat-map per bar.
-- No piano? Play with the computer keyboard (`A W S E D F T G Y H U J K`, `Z`/`X` octave, space = pedal) or tap the on-screen keys.
+## Requisiti
+- **Chrome o Edge** su Mac, Windows o Android: il collegamento MIDI usa la Web MIDI API.
+- Su **iPad/iPhone** tutti i browser usano il motore di Safari, che non supporta Web MIDI: il cavo non funziona, ma il resto dell'app sì.
+- Senza piano si può usare la **tastiera del computer** (vedi sotto) o toccare i tasti a schermo.
 
-See [ROADMAP.md](ROADMAP.md) for what's next.
+## Funzioni
 
-## Development
+### Brani
+- Libreria inclusa di brani di pubblico dominio ed esercizi (Inno alla gioia, Minuetto in Sol, Per Elisa, Preludio in Do di Bach, scale, pedale legato…).
+- **Caricamento MIDI** (trascina il file o sceglilo) con **separazione automatica delle mani**, correggibile da "Mani e tracce".
+
+### Allenamento
+- Note che cadono sulla tastiera, colorate per mano, con diteggiatura quando c'è.
+- Modalità **Attesa** (il brano aspetta le note giuste, con scorrimento fluido senza scatti), **Ritmo** (punteggio sul tempo) e **Ascolta**.
+- **Mani separate**: l'altra mano la suona l'app o resta muta.
+- Accordi tutti insieme, con tolleranza regolabile, o una nota alla volta.
+- Velocità dal 25% al 150% e **tempo adattivo** (sale quando suoni pulito, scende quando fai fatica).
+- **Loop** su una o più battute (trascina sulla barra in alto) e mappa degli errori per battuta.
+- **Metronomo** con battuta di conteggio iniziale.
+- **Allenamento del pedale**: quando premere e quando rilasciare, con punteggio. Se non lo alleni, il pedale lo fa l'app.
+- **Dinamica**: avvisa se suonare più forte o più piano (serve il cavo).
+- Riepilogo a fine brano, con le battute più difficili da ripassare.
+- Uscita MIDI: l'accompagnamento può suonare direttamente sul piano.
+
+### Editor MIDI
+- Piano roll per **creare o modificare brani col mouse**: aggiungi, sposta, allunga ed elimina note, annulla/ripeti, mani, griglia, BPM e tempo in chiave.
+- **Scrivi suonando**: posiziona il cursore e suona note o accordi.
+- Salva in libreria, esporta in `.mid`, oppure apri un MIDI caricato per **semplificarlo**. I brani inclusi si aprono come copia.
+
+### Esercizi
+- **Lettura delle note**: chiave di violino o di basso, linee addizionali, alterazioni.
+- **Intervalli** e **accordi con rivolti**: riconoscili sul pentagramma oppure suonali.
+- **Orecchio**: riconosci intervalli e accordi ascoltandoli.
+- Ripetizione spaziata: ciò che sbagli torna più spesso.
+
+### Suona libero
+- Nomi di note, intervalli e accordi (con il rivolto) in tempo reale.
+- Metronomo.
+- **Registrazione**: riascolta, esporta in `.mid` o allenati su quello che hai suonato.
+
+### Progressi
+- Tempo di pratica, giorni di fila, grafico delle ultime due settimane.
+- Padronanza negli esercizi.
+- Stelle per brano (★ 70%, ★★ 85%, ★★★ 95%).
+
+### Altro
+- **App installabile e utilizzabile offline** (PWA). In Chrome: icona "Installa" nella barra degli indirizzi.
+- **Backup**: esporta e importa tutti i dati in un file (Impostazioni → Backup). I dati restano solo nel browser.
+- Tema chiaro/scuro, colori, nomi delle note Do Re Mi oppure C D E.
+- Lo schermo resta acceso mentre suoni.
+
+## Tastiera del computer
+Una zona per mano, disposta come un pianoforte (tasti bianchi su una fila, neri sulla fila sopra). Usa le posizioni fisiche dei tasti, quindi funziona anche con la tastiera italiana.
+
+| | Neri | Bianchi | Ottava iniziale |
+|---|---|---|---|
+| Mano sinistra | `2 3 5 6 7 9 0` | `Q W E R T Y U I O P` | Do3–Mi4 |
+| Mano destra | `S D G H J L ò` | `Z X C V B N M , . -` | Do4–Mi5 |
+
+- `Shift + ↓/↑`: ottava della mano sinistra. `Shift + ←/→`: ottava della mano destra.
+- `Spazio`: pedale.
+- Nei brani ogni zona suona le note attese della sua mano all'ottava giusta (si può disattivare nelle impostazioni).
+- Nel player: `Invio` avvia o mette in pausa, `Backspace` ricomincia, `←/→` cambiano battuta.
+
+## Sviluppo
+Vite + React + TypeScript, test con Vitest.
+
 ```bash
 npm install
+```
+```bash
 npm run dev
+```
+```bash
 npm test
 ```
+```bash
+npm run build
+```
+
+- Ogni pull request passa dalla CI (controllo dei tipi, test, build). A ogni merge su `main` l'app viene pubblicata su GitHub Pages.
+- Il riconoscimento col **microfono** è disattivato (non era abbastanza affidabile su un piano vero). Il codice resta in `src/audio/micAnalyzer.ts` ed è spento da `src/features.ts`; il banco di prova si lancia con `npm run bench`.
+
+Prossimi passi: vedi [ROADMAP.md](ROADMAP.md).
