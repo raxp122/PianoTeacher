@@ -304,6 +304,21 @@ const dict = {
   keysAlsoBass: { it: 'Anche in chiave di basso', en: 'Bass clef too' },
   keysWhichMajor: { it: 'Di quale tonalità maggiore è questa armatura?', en: 'Which major key has this signature?' },
   keysWhichMinor: { it: 'Di quale tonalità minore è questa armatura?', en: 'Which minor key has this signature?' },
+  exRhythm: { it: 'Lettura ritmica', en: 'Rhythm reading' },
+  exRhythmDesc: { it: 'Leggi un ritmo e battilo a tempo col metronomo: vedi se anticipi o ritardi.', en: 'Read a rhythm and tap it in time with the metronome: see if you rush or drag.' },
+  rhythmLevelHelp: { it: '1: semibrevi, minime, semiminime e pause · 2: crome · 3: punto e sincopi · 4: semicrome.', en: '1: whole, half, quarter notes and rests · 2: eighths · 3: dots and syncopation · 4: sixteenths.' },
+  rhythmMetronome: { it: 'Metronomo durante l\'esercizio', en: 'Metronome during the exercise' },
+  rhythmHelp: { it: 'Premi Inizia: dopo 4 colpi di conteggio batti il ritmo con un tasto qualsiasi o sul riquadro qui sotto.', en: 'Press Start: after a 4-beat count-in tap the rhythm with any key or on the pad below.' },
+  rhythmCount: { it: 'Conteggio… 1 2 3 4', en: 'Count-in… 1 2 3 4' },
+  rhythmTapNow: { it: 'Batti!', en: 'Tap!' },
+  rhythmExtra: { it: 'colpi in più', en: 'extra taps' },
+  rhythmOnTime: { it: 'a tempo', en: 'on time' },
+  rhythmLate: { it: 'in ritardo di', en: 'late by' },
+  rhythmEarly: { it: 'in anticipo di', en: 'early by' },
+  rhythmRetry: { it: 'Riprova', en: 'Try again' },
+  rhythmNew: { it: 'Nuovo ritmo', en: 'New rhythm' },
+  rhythmTap: { it: 'Tocca qui per battere', en: 'Tap here' },
+  average: { it: 'media', en: 'average' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

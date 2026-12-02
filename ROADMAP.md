@@ -58,7 +58,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Note reading (treble/bass/both, ledger lines, accidentals) with spaced repetition and per-note progress.
 - ✅ Intervals and chords (triads, inversions): recognise on the staff, play on the keyboard, or by ear; correct spelling, spaced repetition.
 - ✅ Key signatures & circle of fifths: interactive circle (major/relative minor, signature on the staff, hear the chord, practise the scale) and a recognition quiz (treble/bass, up to 7 accidentals, minor keys) with spaced repetition.
-- ⏳ Rhythm reading.
+- ✅ Rhythm reading: generated 4/4 rhythms (4 levels: up to sixteenths, dots, syncopation, rests) on a rhythm staff with beams; tap after a count-in (any key or on-screen pad), timing feedback per note, early/late tendency, extra taps.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
 - ✅ Technique: scales (major, natural/harmonic/melodic minor, chromatic) and arpeggios in all 12 keys, 1–2 octaves, quarters/eighths, any BPM — generated as practice songs with metronome, count-in and key-aware suggested fingering; stats and stars per exercise.
 - Random sight-reading generator calibrated on your level.
