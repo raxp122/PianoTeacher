@@ -199,6 +199,13 @@ const dict = {
   readingAvg: { it: 'tempo medio', en: 'average time' },
   readingWeakest: { it: 'Note da ripassare', en: 'Notes to review' },
   readingHelp: { it: 'Le note che sbagli o su cui esiti tornano più spesso; quelle che leggi subito si diradano. I progressi restano salvati tra una sessione e l\'altra.', en: 'Notes you miss or hesitate on come back more often; the ones you read instantly come up less. Progress is kept between sessions.' },
+  backup: { it: 'Backup', en: 'Backup' },
+  backupHelp: { it: 'Tutto (brani caricati, registrazioni, progressi, impostazioni) è salvato solo in questo browser. Esporta un file per non perderlo o per spostarlo su un altro computer.', en: 'Everything (uploaded songs, recordings, progress, settings) lives only in this browser. Export a file to keep it safe or move it to another computer.' },
+  backupExport: { it: 'Esporta backup', en: 'Export backup' },
+  backupImport: { it: 'Importa backup', en: 'Import backup' },
+  backupConfirm: { it: 'Importando sostituisci tutti i dati attuali di questo browser con quelli del file. Continuare?', en: 'Importing replaces all current data in this browser with the file\'s. Continue?' },
+  backupInvalid: { it: 'Questo file non è un backup di PianoTeacher.', en: 'This file is not a PianoTeacher backup.' },
+  backupDone: { it: 'Backup importato. Ricarico l\'app…', en: 'Backup imported. Reloading…' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

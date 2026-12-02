@@ -46,3 +46,8 @@ export async function dbDelete(store: StoreName, id: string): Promise<void> {
   const db = await open();
   await wrap(db.transaction(store, 'readwrite').objectStore(store).delete(id));
 }
+
+export async function dbClear(store: StoreName): Promise<void> {
+  const db = await open();
+  await wrap(db.transaction(store, 'readwrite').objectStore(store).clear());
+}

@@ -7,6 +7,7 @@ import { noteName } from '../core/notes';
 import { useMic } from '../state/useMic';
 import { settings, type Accent } from '../state/settings';
 import { useMidi } from '../state/useMidi';
+import { BackupSection } from './BackupSection';
 import { Row, Seg, Switch } from './controls';
 
 const ACCENTS: [Accent, string][] = [
@@ -127,6 +128,8 @@ export function SettingsPage() {
           </div>
         </Row>
       </div>
+
+      <BackupSection />
     </div>
   );
 }
