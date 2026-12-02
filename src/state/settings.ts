@@ -28,6 +28,8 @@ export interface Settings {
   computerKeyLabels: 'auto' | 'always' | 'never';
   /** Player view: falling notes or scrolling sheet. */
   playerView: 'falling' | 'sheet';
+  /** Suggest fingering for notes that have none. */
+  suggestFingering: boolean;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -47,6 +49,7 @@ export const settings = createStore<Settings>('pt.settings', {
   keyboardFollow: true,
   computerKeyLabels: 'auto',
   playerView: 'falling',
+  suggestFingering: true,
 });
 
 // Migration: the mic now measures its own analysis delay, so the old

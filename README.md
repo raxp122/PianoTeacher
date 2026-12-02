@@ -30,6 +30,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Metronomo** con battuta di conteggio iniziale.
 - **Allenamento del pedale**: quando premere e quando rilasciare, con punteggio. Se non lo alleni, il pedale lo fa l'app.
 - **Dinamica**: avvisa se suonare più forte o più piano (serve il cavo).
+- **Diteggiatura suggerita** per le note che non ce l'hanno (1 = pollice … 5 = mignolo); quella della partitura resta intatta.
 - Riepilogo a fine brano, con le battute più difficili da ripassare.
 - Uscita MIDI: l'accompagnamento può suonare direttamente sul piano.
 
