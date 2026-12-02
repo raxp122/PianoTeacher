@@ -268,6 +268,7 @@ const dict = {
   pathNext: { it: 'Prossima', en: 'Next' },
   pathStart: { it: 'Inizia', en: 'Start' },
   pathLessons: { it: 'lezioni completate', en: 'lessons completed' },
+  viewToggle: { it: 'Cambia vista: note che cadono / spartito', en: 'Switch view: falling notes / sheet music' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

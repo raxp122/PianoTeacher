@@ -26,6 +26,8 @@ export interface Settings {
   keyboardFollow: boolean;
   /** Show computer-keyboard letters on the on-screen keys. */
   computerKeyLabels: 'auto' | 'always' | 'never';
+  /** Player view: falling notes or scrolling sheet. */
+  playerView: 'falling' | 'sheet';
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -44,6 +46,7 @@ export const settings = createStore<Settings>('pt.settings', {
   keepAwake: true,
   keyboardFollow: true,
   computerKeyLabels: 'auto',
+  playerView: 'falling',
 });
 
 // Migration: the mic now measures its own analysis delay, so the old
