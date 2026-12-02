@@ -262,6 +262,12 @@ const dict = {
   theoryKnown: { it: 'intervalli/accordi padroneggiati', en: 'intervals/chords mastered' },
   noSongStats: { it: 'Completa un brano per vedere qui le tue stelle.', en: 'Finish a song to see your stars here.' },
   runs: { it: 'esecuzioni', en: 'runs' },
+  navPath: { it: 'Percorso', en: 'Path' },
+  pathTitle: { it: 'Percorso guidato', en: 'Guided path' },
+  pathSub: { it: 'Lezioni in ordine, da principiante in su. I passi si spuntano da soli quando raggiungi l\'obiettivo, anche se apri l\'attività per conto tuo.', en: 'Lessons in order, from beginner up. Steps tick themselves when you reach the goal, even if you open the activity on your own.' },
+  pathNext: { it: 'Prossima', en: 'Next' },
+  pathStart: { it: 'Inizia', en: 'Start' },
+  pathLessons: { it: 'lezioni completate', en: 'lessons completed' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

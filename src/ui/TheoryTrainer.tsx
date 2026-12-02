@@ -13,11 +13,12 @@ import { grade, LETTERS, noteToPitch, writtenLabel, type Accidental, type CardSt
 import { Row, Seg, Switch } from './controls';
 import { Stage } from './Stage';
 import { Staff } from './Staff';
+import { emitDone } from '../path/events';
 
 export type Kind = 'intervals' | 'chords';
 export type Mode = 'recognize' | 'play' | 'ear';
 
-const store = createStore('pt.theory', {
+export const theoryStore = createStore('pt.theory', {
   intervals: { mode: 'recognize' as Mode, all: false, accidentals: false },
   chords: { mode: 'recognize' as Mode, all: false, inversions: false, accidentals: false },
   stats: {} as Record<string, CardStat>,
@@ -31,10 +32,10 @@ interface Card { id: string; make: (rnd: () => number) => Question }
 export function TheoryTrainer({ kind, forceMode, back }: { kind: Kind; forceMode?: Mode; back: () => void }) {
   const t = useT();
   const s = settings.use();
-  const st = store.use();
+  const st = theoryStore.use();
   const prefs = st[kind];
   const mode: Mode = forceMode ?? prefs.mode;
-  const setPrefs = (p: Partial<typeof prefs>) => store.set({ [kind]: { ...prefs, ...p } } as never);
+  const setPrefs = (p: Partial<typeof prefs>) => theoryStore.set({ [kind]: { ...prefs, ...p } } as never);
 
   // Deck of what can be asked with the current options.
   const deck: Card[] = useMemo(() => {
@@ -59,7 +60,7 @@ export function TheoryTrainer({ kind, forceMode, back }: { kind: Kind; forceMode
   const lastId = useRef<string | null>(null);
 
   const pick = (): Card => {
-    const stats = store.get().stats;
+    const stats = theoryStore.get().stats;
     const w = deck.map((c) => (c.id === lastId.current && deck.length > 1 ? 0 : stats[c.id] ? WEIGHT[Math.max(1, Math.min(5, Math.floor(stats[c.id].box)))] : 5));
     let r = Math.random() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < deck.length; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return deck[i]; }
@@ -98,13 +99,18 @@ export function TheoryTrainer({ kind, forceMode, back }: { kind: Kind; forceMode
     if (answered.current || !qRef.current) return;
     answered.current = true;
     const id = cardId(qRef.current);
-    store.set({ stats: { ...store.get().stats, [id]: grade(store.get().stats[id], ok, 1000) } });
+    theoryStore.set({ stats: { ...theoryStore.get().stats, [id]: grade(theoryStore.get().stats[id], ok, 1000) } });
     setAnswer({ ok, text });
     const res = [...resultsRef.current, { id, ok }];
     resultsRef.current = res;
     setResults(res);
     window.setTimeout(() => {
-      if (res.length >= SESSION) { setRunning(false); setQ(null); } else next();
+      if (res.length >= SESSION) {
+        setRunning(false);
+        setQ(null);
+        const pr = theoryStore.get()[kind] as { all: boolean; inversions?: boolean };
+        emitDone({ kind: 'theory', what: kind, mode, all: pr.all, inversions: !!pr.inversions, accuracy: res.filter((r) => r.ok).length / res.length });
+      } else next();
     }, ok ? 800 : 2200);
   };
 
