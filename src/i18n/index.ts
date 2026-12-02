@@ -270,6 +270,8 @@ const dict = {
   pathLessons: { it: 'lezioni completate', en: 'lessons completed' },
   viewToggle: { it: 'Cambia vista: note che cadono / spartito', en: 'Switch view: falling notes / sheet music' },
   editorMade: { it: 'Creato da te', en: 'Made by you' },
+  suggestFingering: { it: 'Diteggiatura suggerita', en: 'Suggested fingering' },
+  suggestFingeringHelp: { it: 'Per le note senza diteggiatura, l\'app propone le dita (1 = pollice … 5 = mignolo). È un suggerimento: le diteggiature della partitura restano intatte.', en: 'For notes without fingering, the app suggests fingers (1 = thumb … 5 = little finger). It is a suggestion: fingering from the score is kept.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

@@ -52,7 +52,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 ## Fase 6 — Spartito 🚧
 - ✅ Sheet view in the player: scrolling grand staff against a fixed playhead (proportional spacing, note shapes by duration, accidentals spelled by melodic direction, ledger lines, chords, fingering, pedal marks, hit/miss colours). Toggle with the falling-notes view. (Simplified: no beams or rests.)
 - ✅ MusicXML import (.musicxml / .xml / compressed .mxl — MuseScore export): hands from the two staves, measures, time signature, tempo, chords, ties, fingering, pedal marks.
-- Fingering display; automatic fingering suggestions later.
+- ✅ Fingering display (falling notes + sheet) and **automatic fingering suggestions** for notes without one (dynamic programming over finger spans, thumb passing, black keys, chord shapes); score fingering is kept. Toggle in the player options.
 
 ## Fase 7 — Teoria ed ear training 🚧
 - ✅ Note reading (treble/bass/both, ledger lines, accidentals) with spaced repetition and per-note progress.

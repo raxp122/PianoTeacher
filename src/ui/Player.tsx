@@ -8,6 +8,7 @@ import { getKeyboardBases, setKeyboardBase, setKeyboardResolver } from '../input
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
 import { SheetScene } from '../practice/sheet';
+import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
 import { getStored, loadSong, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun } from '../state/practice';
@@ -38,10 +39,13 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
     return () => { alive = false; };
   }, [songId, version]);
 
-  if (song === undefined) return <div className="container muted">{t('loading')}</div>;
+  const { suggestFingering } = settings.use();
+  const shown = useMemo(() => (song && suggestFingering ? withSuggestedFingering(song) : song), [song, suggestFingering]);
+
+  if (song === undefined || shown === undefined) return <div className="container muted">{t('loading')}</div>;
   if (song === null) return <div className="container"><p>{t('notFound')}</p><button className="btn" onClick={back}>← {t('back')}</button></div>;
   return (
-    <PlayerInner key={`${song.id}:${version}`} song={song} stored={stored} back={back}
+    <PlayerInner key={`${song.id}:${version}:${suggestFingering}`} song={shown!} stored={stored} back={back}
       onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }} />
   );
 }
@@ -304,6 +308,9 @@ function PlayerInner({ song, stored, back, onReimport }: {
               </Row>
               <Row label={t('dynamics')} help={t('dynamicsHelp')}>
                 <Switch checked={o.dynamics} onChange={(v) => set({ dynamics: v })} />
+              </Row>
+              <Row label={t('suggestFingering')} help={t('suggestFingeringHelp')}>
+                <Switch checked={s.suggestFingering} onChange={(v) => settings.set({ suggestFingering: v })} />
               </Row>
               <Row label={t('autoTempo')} help={t('autoTempoHelp')}>
                 <Switch checked={o.autoTempo} onChange={(v) => set({ autoTempo: v })} />
