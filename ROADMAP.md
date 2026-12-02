@@ -69,4 +69,4 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - Gamification: stars per song, streaks.
 - ✅ Full **backup export/import** (JSON: settings, progress, uploaded songs, recordings).
 - Profiles.
-- PWA: installable, works offline.
+- ✅ PWA: installable (Chrome: install icon in the address bar; iPad: Share → Add to Home Screen), works offline after the first visit.
