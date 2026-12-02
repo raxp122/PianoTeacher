@@ -272,6 +272,23 @@ const dict = {
   editorMade: { it: 'Creato da te', en: 'Made by you' },
   suggestFingering: { it: 'Diteggiatura suggerita', en: 'Suggested fingering' },
   suggestFingeringHelp: { it: 'Per le note senza diteggiatura, l\'app propone le dita (1 = pollice … 5 = mignolo). È un suggerimento: le diteggiature della partitura restano intatte.', en: 'For notes without fingering, the app suggests fingers (1 = thumb … 5 = little finger). It is a suggestion: fingering from the score is kept.' },
+  exTechnique: { it: 'Scale e arpeggi', en: 'Scales & arpeggios' },
+  exTechniqueDesc: { it: 'In tutte le tonalità, una o due ottave, col metronomo e la diteggiatura.', en: 'In every key, one or two octaves, with metronome and fingering.' },
+  techniqueHelp: { it: 'Scegli scala o arpeggio e tonalità: l\'esercizio si apre nel player con metronomo e conteggio. Prova prima mani separate in Attesa, poi a tempo in Ritmo e alza i BPM man mano.', en: 'Pick a scale or arpeggio and a key: the exercise opens in the player with metronome and count-in. Start hands separately in Wait mode, then in time in Rhythm mode, raising the BPM as you go.' },
+  techType: { it: 'Tipo', en: 'Type' },
+  techKey: { it: 'Tonalità', en: 'Key' },
+  techOctaves: { it: 'Ottave', en: 'Octaves' },
+  techRhythm: { it: 'Ritmo', en: 'Rhythm' },
+  techQuarters: { it: 'semiminime', en: 'quarters' },
+  techEighths: { it: 'crome', en: 'eighths' },
+  techRecent: { it: 'Già allenate', en: 'Practised' },
+  tt_major: { it: 'Scala maggiore', en: 'Major scale' },
+  'tt_natural-minor': { it: 'Scala minore naturale', en: 'Natural minor scale' },
+  'tt_harmonic-minor': { it: 'Scala minore armonica', en: 'Harmonic minor scale' },
+  'tt_melodic-minor': { it: 'Scala minore melodica', en: 'Melodic minor scale' },
+  tt_chromatic: { it: 'Scala cromatica', en: 'Chromatic scale' },
+  'tt_arp-major': { it: 'Arpeggio maggiore', en: 'Major arpeggio' },
+  'tt_arp-minor': { it: 'Arpeggio minore', en: 'Minor arpeggio' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;

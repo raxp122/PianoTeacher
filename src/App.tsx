@@ -20,6 +20,7 @@ import { Player } from './ui/Player';
 import { Exercises } from './ui/Exercises';
 import { ReadingTrainer } from './ui/ReadingTrainer';
 import { TheoryTrainer } from './ui/TheoryTrainer';
+import { TechniquePage } from './ui/TechniquePage';
 import { Editor } from './ui/Editor';
 import { SettingsPage } from './ui/SettingsPage';
 
@@ -139,6 +140,7 @@ export function App() {
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
         {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
+        {route === 'exercises/technique' && <TechniquePage go={go} />}
         {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
         {route === 'exercises/intervals' && <TheoryTrainer key={route} kind="intervals" back={() => go('exercises')} />}
         {route === 'exercises/chords' && <TheoryTrainer key={route} kind="chords" back={() => go('exercises')} />}

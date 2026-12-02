@@ -5,6 +5,7 @@ import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
 import { docFromSong, docToMidi, type EditorDoc } from '../editor/doc';
 import { parseMusicXml, unzipMxl } from '../songs/musicxml';
+import { buildTechSong, parseTechId } from '../songs/technique';
 
 export interface StoredSong {
   id: string;
@@ -73,6 +74,8 @@ export async function deleteImported(id: string) {
 export async function loadSong(id: string): Promise<Song | null> {
   const b = builtinSongs().find((s) => s.id === id);
   if (b) return b;
+  const tech = parseTechId(id);
+  if (tech) return buildTechSong(tech);
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
   if (s.musicxml && !s.editorDoc) return { ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title };
@@ -107,6 +110,8 @@ export async function saveEditorDoc(id: string, doc: EditorDoc): Promise<string>
 export async function loadEditorDoc(id: string): Promise<{ doc: EditorDoc; copy: boolean } | null> {
   const b = builtinSongs().find((s) => s.id === id);
   if (b) return { doc: docFromSong(b, b.title.split(' / ')[0]), copy: true };
+  const tech = parseTechId(id);
+  if (tech) { const s = buildTechSong(tech); return { doc: docFromSong(s, s.title.split(' / ')[0]), copy: true }; }
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
   if (s.editorDoc) return { doc: structuredClone(s.editorDoc), copy: false };
