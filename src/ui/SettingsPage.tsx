@@ -91,6 +91,18 @@ export function SettingsPage() {
         </Row>
       </div>
 
+      <h2>{t('computerKeyboard')}</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>{t('computerKeyboardHelp')}</p>
+      <div className="card">
+        <Row label={t('keyboardFollow')} help={t('keyboardFollowHelp')}>
+          <Switch checked={s.keyboardFollow} onChange={(v) => set({ keyboardFollow: v })} />
+        </Row>
+        <Row label={t('computerKeyLabels')}>
+          <Seg value={s.computerKeyLabels} onChange={(v) => set({ computerKeyLabels: v })}
+            options={[['auto', t('themeAuto')], ['always', t('always')], ['never', t('never')]]} />
+        </Row>
+      </div>
+
       <h2>{t('appearance')}</h2>
       <div className="card">
         <Row label={t('language')}>

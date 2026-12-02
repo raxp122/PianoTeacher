@@ -22,6 +22,10 @@ export interface Settings {
   micLatencyMs: number;
   /** Keep the screen awake while practising. */
   keepAwake: boolean;
+  /** Computer keyboard: snap keys to the octave the song expects. */
+  keyboardFollow: boolean;
+  /** Show computer-keyboard letters on the on-screen keys. */
+  computerKeyLabels: 'auto' | 'always' | 'never';
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -38,6 +42,8 @@ export const settings = createStore<Settings>('pt.settings', {
   micSensitivity: 1,
   micLatencyMs: 20,
   keepAwake: true,
+  keyboardFollow: true,
+  computerKeyLabels: 'auto',
 });
 
 // Migration: the mic now measures its own analysis delay, so the old

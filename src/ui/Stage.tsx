@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { hitTestKey, layoutKeys, type KeyRect } from '../core/keyboardLayout';
 import { noteName, type NoteNaming } from '../core/notes';
 import { inputBus } from '../input/bus';
+import { keyboardInUse, keyboardLabels } from '../input/computerKeyboard';
+import { settings } from '../state/settings';
 
 export type Hand = 'L' | 'R';
 
@@ -212,6 +214,11 @@ function drawKeyboard(
     return { fill: base, strong: false };
   };
 
+  // Computer-keyboard letters on the mapped keys (desktop, or once used).
+  const mode = settings.get().computerKeyLabels;
+  const showLetters = mode === 'always' || (mode === 'auto' && (FINE_POINTER || keyboardInUse()));
+  const letters = showLetters ? keyboardLabels() : null;
+
   // Accent line on top of the keyboard.
   ctx.fillStyle = c.line;
   ctx.fillRect(0, top - 2, view.width, 2);
@@ -238,6 +245,7 @@ function drawKeyboard(
       if (k.w > 14) ctx.fillText(label, k.x + k.w / 2, top + kbH - 8);
     }
   }
+  if (letters) drawLetters(ctx, view, top, kbH, blackH, letters, false);
   for (const k of view.keys) {
     if (!k.black) continue;
     const { fill, strong } = fillFor(k.pitch, c.black);
@@ -252,4 +260,36 @@ function drawKeyboard(
       ctx.globalAlpha = 1;
     }
   }
+  if (letters) drawLetters(ctx, view, top, kbH, blackH, letters, true);
+}
+
+const FINE_POINTER = typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;
+
+function drawLetters(
+  ctx: CanvasRenderingContext2D,
+  view: StageView,
+  top: number,
+  kbH: number,
+  blackH: number,
+  letters: Map<number, string>,
+  black: boolean,
+) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  for (const k of view.keys) {
+    if (k.black !== black) continue;
+    const l = letters.get(k.pitch);
+    if (!l || k.w < 9) continue;
+    const cx = k.x + k.w / 2;
+    const cy = black ? top + blackH - 12 : top + Math.min(kbH - 26, blackH + 14);
+    const r = Math.min(8, k.w / 2 - 1);
+    ctx.fillStyle = black ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.07)';
+    ctx.beginPath();
+    ctx.roundRect(cx - r, cy - 7, r * 2, 13, 3);
+    ctx.fill();
+    ctx.fillStyle = black ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.55)';
+    ctx.fillText(l, cx, cy + 3);
+  }
+  ctx.restore();
 }

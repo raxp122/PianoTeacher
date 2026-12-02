@@ -4,6 +4,7 @@ import { synth } from '../audio/synth';
 import { useT } from '../i18n';
 import { inputBus } from '../input/bus';
 import { mic } from '../input/mic';
+import { getKeyboardBase, setKeyboardBase, setKeyboardResolver } from '../input/computerKeyboard';
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
 import { barAt, songRange, type Song } from '../songs/types';
@@ -138,6 +139,21 @@ function PlayerInner({ song, stored, back, onReimport }: {
     });
     return () => { cancelAnimationFrame(raf); off(); silenceAll(); setSongPlaying(false); };
   }, [engine]);
+
+  // Computer keyboard: centre its 1½ octaves on the song, and let each key
+  // play the expected note(s) with the same name in whatever octave.
+  useEffect(() => {
+    const prevBase = getKeyboardBase();
+    const pitches = song.notes.map((n) => n.pitch).sort((a, b) => a - b);
+    const median = pitches[Math.floor(pitches.length / 2)] ?? 60;
+    setKeyboardBase(median - 8);
+    setKeyboardResolver((raw) => {
+      if (!settings.get().keyboardFollow) return [];
+      const exp = engine.playing ? engine.expectedNow() : [...engine.hints().keys()];
+      return exp.filter((p) => p % 12 === raw % 12);
+    });
+    return () => { setKeyboardResolver(null); setKeyboardBase(prevBase); };
+  }, [engine, song]);
 
   // Guided microphone detection: tell the mic what we expect and what the app itself plays.
   useEffect(() => {
