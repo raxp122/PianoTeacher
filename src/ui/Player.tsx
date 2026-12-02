@@ -4,7 +4,7 @@ import { synth } from '../audio/synth';
 import { useT } from '../i18n';
 import { inputBus } from '../input/bus';
 import { mic } from '../input/mic';
-import { getKeyboardBase, setKeyboardBase, setKeyboardResolver } from '../input/computerKeyboard';
+import { getKeyboardBases, setKeyboardBase, setKeyboardResolver } from '../input/computerKeyboard';
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
 import { barAt, songRange, type Song } from '../songs/types';
@@ -143,16 +143,22 @@ function PlayerInner({ song, stored, back, onReimport }: {
   // Computer keyboard: centre its 1½ octaves on the song, and let each key
   // play the expected note(s) with the same name in whatever octave.
   useEffect(() => {
-    const prevBase = getKeyboardBase();
-    const pitches = song.notes.map((n) => n.pitch).sort((a, b) => a - b);
-    const median = pitches[Math.floor(pitches.length / 2)] ?? 60;
-    setKeyboardBase(median - 8);
-    setKeyboardResolver((raw) => {
+    const prev = getKeyboardBases();
+    const centre = (hand: 'L' | 'R', fallback: number) => {
+      const ps = song.notes.filter((n) => n.hand === hand).map((n) => n.pitch).sort((x, y) => x - y);
+      return (ps[Math.floor(ps.length / 2)] ?? fallback) - 8;
+    };
+    setKeyboardBase('L', centre('L', 48 + 8));
+    setKeyboardBase('R', centre('R', 60 + 8));
+    setKeyboardResolver((raw, zone) => {
       if (!settings.get().keyboardFollow) return [];
-      const exp = engine.playing ? engine.expectedNow() : [...engine.hints().keys()];
-      return exp.filter((p) => p % 12 === raw % 12);
+      const exp = engine.expectedWithHands().filter((n) => n.pitch % 12 === raw % 12);
+      // Each zone plays its own hand; if that hand has nothing here (e.g. you
+      // practise one hand only) the other hand's notes are fine too.
+      const same = exp.filter((n) => n.hand === zone);
+      return (same.length ? same : exp).map((n) => n.pitch);
     });
-    return () => { setKeyboardResolver(null); setKeyboardBase(prevBase); };
+    return () => { setKeyboardResolver(null); setKeyboardBase('L', prev.L); setKeyboardBase('R', prev.R); };
   }, [engine, song]);
 
   // Guided microphone detection: tell the mic what we expect and what the app itself plays.
@@ -210,9 +216,9 @@ function PlayerInner({ song, stored, back, onReimport }: {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'SELECT') return;
       if (e.code === 'Enter') { e.preventDefault(); toggle(); }
-      else if (e.code === 'KeyR') restart();
-      else if (e.code === 'ArrowLeft') seekBar(barAt(song, Math.max(0, engine.time)) - 1);
-      else if (e.code === 'ArrowRight') seekBar(barAt(song, Math.max(0, engine.time)) + 1);
+      else if (e.code === 'Backspace') { e.preventDefault(); restart(); }
+      else if (e.code === 'ArrowLeft' && !e.shiftKey) seekBar(barAt(song, Math.max(0, engine.time)) - 1);
+      else if (e.code === 'ArrowRight' && !e.shiftKey) seekBar(barAt(song, Math.max(0, engine.time)) + 1);
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);

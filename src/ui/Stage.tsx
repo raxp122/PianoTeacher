@@ -271,7 +271,7 @@ function drawLetters(
   top: number,
   kbH: number,
   blackH: number,
-  letters: Map<number, string>,
+  letters: Map<number, string[]>,
   black: boolean,
 ) {
   ctx.save();
@@ -279,17 +279,19 @@ function drawLetters(
   ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
   for (const k of view.keys) {
     if (k.black !== black) continue;
-    const l = letters.get(k.pitch);
-    if (!l || k.w < 9) continue;
+    const ls = letters.get(k.pitch);
+    if (!ls || k.w < 9) continue;
     const cx = k.x + k.w / 2;
-    const cy = black ? top + blackH - 12 : top + Math.min(kbH - 26, blackH + 14);
     const r = Math.min(8, k.w / 2 - 1);
-    ctx.fillStyle = black ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.07)';
-    ctx.beginPath();
-    ctx.roundRect(cx - r, cy - 7, r * 2, 13, 3);
-    ctx.fill();
-    ctx.fillStyle = black ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.55)';
-    ctx.fillText(l, cx, cy + 3);
+    ls.forEach((l, i) => {
+      const cy = (black ? top + blackH - 12 : top + Math.min(kbH - 26, blackH + 14)) - i * 15;
+      ctx.fillStyle = black ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.07)';
+      ctx.beginPath();
+      ctx.roundRect(cx - r, cy - 7, r * 2, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = black ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.55)';
+      ctx.fillText(l, cx, cy + 3);
+    });
   }
   ctx.restore();
 }
