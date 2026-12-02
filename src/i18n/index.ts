@@ -180,6 +180,13 @@ const dict = {
   keepAwake: { it: 'Tieni lo schermo acceso mentre suoni', en: 'Keep the screen on while you play' },
   keepAwakeHelp: { it: 'Il Mac non va in standby mentre un brano è in corso, stai registrando o hai suonato negli ultimi 15 minuti.', en: 'Your computer won\'t sleep while a song is playing, you are recording, or you played in the last 15 minutes.' },
   micHeard: { it: '🎤 Sentito:', en: '🎤 Heard:' },
+  computerKeyboard: { it: 'Tastiera del computer', en: 'Computer keyboard' },
+  computerKeyboardHelp: { it: 'Per provare senza piano: A W S E D F T G Y H U J K O L P = tasti del pianoforte, Z/X cambiano ottava, Spazio = pedale.', en: 'To try without a piano: A W S E D F T G Y H U J K O L P = piano keys, Z/X change octave, Space = pedal.' },
+  keyboardFollow: { it: 'Nei brani, segui l\'ottava giusta', en: 'In songs, follow the right octave' },
+  keyboardFollowHelp: { it: 'Ogni tasto suona la nota attesa con lo stesso nome, in qualunque ottava (e tutte e due le mani se serve). Così 1½ ottave bastano per qualsiasi brano. Non riguarda il cavo MIDI.', en: 'Each key plays the expected note with the same name, in any octave (both hands if needed), so 1½ octaves are enough for any song. Does not affect the MIDI cable.' },
+  computerKeyLabels: { it: 'Lettere sui tasti a schermo', en: 'Letters on the on-screen keys' },
+  always: { it: 'Sempre', en: 'Always' },
+  never: { it: 'Mai', en: 'Never' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
