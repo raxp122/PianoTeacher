@@ -11,6 +11,7 @@ import { startWakeLockManager } from './state/wakeLock';
 import { startActivityTracker } from './state/activity';
 import { Progress } from './ui/Progress';
 import { PathPage } from './ui/PathPage';
+import { ProfileMenu } from './ui/ProfileMenu';
 import './path/progress';
 import { useMic } from './state/useMic';
 import { useMidi } from './state/useMidi';
@@ -138,6 +139,7 @@ export function App() {
         <div className="spacer" />
         {FEATURES.mic && <MicButton />}
         <MidiChip />
+        <ProfileMenu />
       </header>
       <main className="page">
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}

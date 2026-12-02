@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { scopedKey } from './profile';
 
 /** Minimal persisted store (localStorage), wrapped in try/catch everywhere. */
-export function createStore<T extends object>(key: string, defaults: T) {
+export function createStore<T extends object>(baseKey: string, defaults: T) {
+  // Each profile has its own copy of every store.
+  const key = scopedKey(baseKey);
   let state: T = defaults;
   try {
     const raw = localStorage.getItem(key);

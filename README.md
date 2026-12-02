@@ -61,6 +61,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 
 ### Altro
 - **App installabile e utilizzabile offline** (PWA). In Chrome: icona "Installa" nella barra degli indirizzi.
+- **Profili**: più persone sullo stesso browser, ognuna coi propri brani, progressi e impostazioni (menu con l'iniziale in alto a destra).
 - **Backup**: esporta e importa tutti i dati in un file (Impostazioni → Backup). I dati restano solo nel browser.
 - Tema chiaro/scuro, colori, nomi delle note Do Re Mi oppure C D E.
 - Lo schermo resta acceso mentre suoni.
