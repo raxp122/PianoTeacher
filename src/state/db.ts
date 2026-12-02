@@ -1,5 +1,7 @@
 /** Minimal promise wrapper around IndexedDB. */
-const DB_NAME = 'pianoteacher';
+import { dbName } from './profile';
+
+const DB_NAME = dbName();
 const VERSION = 2;
 export const STORES = ['songs', 'stats', 'recordings'] as const;
 export type StoreName = (typeof STORES)[number];

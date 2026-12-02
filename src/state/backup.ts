@@ -1,4 +1,5 @@
 import { dbAll, dbClear, dbPut, STORES, type StoreName } from './db';
+import { keyPrefix } from './profile';
 
 /**
  * Full backup of everything the app keeps in this browser: settings,
@@ -50,10 +51,12 @@ export function decode(v: unknown): unknown {
 
 export async function createBackup(): Promise<Backup> {
   const local: Record<string, string> = {};
+  const prefix = keyPrefix();
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('pt.')) local[k] = localStorage.getItem(k) ?? '';
+      // Keys of the active profile, saved under their canonical "pt." names.
+      if (k && k.startsWith(prefix) && k !== 'pt.profiles') local['pt.' + k.slice(prefix.length)] = localStorage.getItem(k) ?? '';
     }
   } catch { /* storage unavailable */ }
   const db: Backup['db'] = {};
@@ -78,8 +81,11 @@ export async function restoreBackup(b: Backup) {
     for (const r of rows) await dbPut(s, decode(r));
   }
   try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('pt.')) localStorage.removeItem(k);
-    for (const [k, v] of Object.entries(b.local)) if (k.startsWith('pt.')) localStorage.setItem(k, v);
+    const prefix = keyPrefix();
+    for (const k of Object.keys(localStorage)) if (k.startsWith(prefix) && k !== 'pt.profiles') localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(b.local)) {
+      if (k.startsWith('pt.') && k !== 'pt.profiles') localStorage.setItem(prefix + k.slice(3), v);
+    }
   } catch { /* ignore */ }
 }
 

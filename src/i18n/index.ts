@@ -55,7 +55,7 @@ const dict = {
   importMidi: { it: 'Carica MIDI o MusicXML', en: 'Load MIDI or MusicXML' },
   dropHint: { it: 'Trascina qui un file .mid, .musicxml o .mxl (export di MuseScore) oppure clicca per sceglierlo', en: 'Drop a .mid, .musicxml or .mxl file (MuseScore export) here, or click to choose one' },
   importError: { it: 'File non valido: non sembra un MIDI o una partitura MusicXML.', en: 'Invalid file: not a MIDI or MusicXML score.' },
-  noImported: { it: 'Nessun brano ancora: cercalo qui sopra o trascina un file .mid.', en: 'No songs yet: search above or drop a .mid file.' },
+  noImported: { it: 'Nessun brano ancora: carica qui sopra un file MIDI o MusicXML, oppure creane uno.', en: 'No songs yet: load a MIDI or MusicXML file above, or create one.' },
   delete: { it: 'Elimina', en: 'Delete' },
   confirmDelete: { it: 'Eliminare questo brano?', en: 'Delete this song?' },
   level: { it: 'Livello', en: 'Level' },
@@ -330,6 +330,14 @@ const dict = {
   sightL3: { it: 'Un\'ottava, crome, fino a 2 alterazioni e La minore, anche in 3/4, sinistra a minime.', en: 'An octave, eighths, up to 2 accidentals and A minor, 3/4 too, left hand in halves.' },
   sightL4: { it: 'Salti fino alla sesta, ritmi puntati, tonalità minori, sinistra ad accordi spezzati.', en: 'Leaps up to a sixth, dotted rhythms, minor keys, broken-chord left hand.' },
   sightL5: { it: 'Fino a 4 alterazioni, estensione ampia, semicrome.', en: 'Up to 4 accidentals, wide range, sixteenths.' },
+  profile: { it: 'Profilo', en: 'Profile' },
+  profiles: { it: 'Profili', en: 'Profiles' },
+  profileMe: { it: 'Io', en: 'Me' },
+  profileActive: { it: 'attivo', en: 'active' },
+  profileNew: { it: 'Nuovo profilo', en: 'New profile' },
+  profileNewName: { it: 'Nome del nuovo profilo', en: 'Name of the new profile' },
+  profileDeleteConfirm: { it: 'Eliminare il profilo "%s" con tutti i suoi dati?', en: 'Delete profile "%s" and all its data?' },
+  profileHelp: { it: 'Ogni profilo ha i suoi brani, progressi e impostazioni. Il backup esporta il profilo attivo.', en: 'Each profile has its own songs, progress and settings. Backup exports the active profile.' },
 } satisfies Record<string, { it: string; en: string }>;
 
 export type TKey = keyof typeof dict;
