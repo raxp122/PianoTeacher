@@ -262,3 +262,8 @@ input[type='range'] { accent-color: var(--accent); }
   background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border);
 }
 .mic-heard b { color: var(--accent); }
+
+/* Note reading */
+.reading-stage { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
+.staff { width: min(100%, 420px); height: auto; }
+.reading-feedback { min-height: 26px; font-size: 18px; font-weight: 600; }

@@ -13,6 +13,8 @@ import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
 import { Library } from './ui/Library';
 import { Player } from './ui/Player';
+import { Exercises } from './ui/Exercises';
+import { ReadingTrainer } from './ui/ReadingTrainer';
 import { SettingsPage } from './ui/SettingsPage';
 
 type Route = string;
@@ -107,6 +109,7 @@ export function App() {
   const [route, go] = useRoute();
   const tabs: [Route, string][] = [
     ['library', t('navLibrary')],
+    ['exercises', t('navExercises')],
     ['free', t('navFree')],
     ['settings', t('navSettings')],
   ];
@@ -116,7 +119,7 @@ export function App() {
         <div className="brand"><div className="brand-dot" /><span>PianoTeacher</span></div>
         <nav className="nav">
           {tabs.map(([r, label]) => (
-            <button key={r} aria-current={route === r || (r === 'library' && route.startsWith('play/'))} onClick={() => go(r)}>{label}</button>
+            <button key={r} aria-current={route === r || (r === 'library' && route.startsWith('play/')) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => go(r)}>{label}</button>
           ))}
         </nav>
         <div className="spacer" />
@@ -126,6 +129,8 @@ export function App() {
       <main className="page">
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
+        {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
+        {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}
       </main>
