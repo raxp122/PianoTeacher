@@ -5,7 +5,10 @@ type T = { it: string; en: string };
 export type Step =
   | { id: string; kind: 'song'; songId: string; hands: 'both' | 'L' | 'R'; mode: 'wait' | 'rhythm'; minSpeed?: number; minAcc: number; pedal?: number }
   | { id: string; kind: 'reading'; clefMode: 'treble' | 'bass' | 'both'; ledger: number; accidentals: boolean; anyOctave: boolean; minAcc: number }
-  | { id: string; kind: 'theory'; what: 'intervals' | 'chords'; mode: 'recognize' | 'play' | 'ear'; all: boolean; inversions: boolean; minAcc: number };
+  | { id: string; kind: 'theory'; what: 'intervals' | 'chords'; mode: 'recognize' | 'play' | 'ear'; all: boolean; inversions: boolean; minAcc: number }
+  | { id: string; kind: 'keys'; all: boolean; minor: boolean; minAcc: number }
+  | { id: string; kind: 'rhythm'; level: number; minAcc: number }
+  | { id: string; kind: 'sight'; level: number; hands: 'R' | 'L' | 'B'; mode: 'wait' | 'rhythm'; minAcc: number };
 
 export interface Lesson { id: string; title: T; text: T; steps: Step[] }
 export interface Unit { id: string; title: T; lessons: Lesson[] }
@@ -170,6 +173,66 @@ export const CURRICULUM: Unit[] = [
   },
 ];
 
+const tech = (type: string, root: number, sub = 1, bpm = 70) => `tech:${type}:${root}:1:${sub}:${bpm}`;
+
+CURRICULUM.push({
+  id: 'u5',
+  title: { it: 'Tecnica e lettura', en: 'Technique and reading' },
+  lessons: [
+    {
+      id: 'l15',
+      title: { it: 'Scale e arpeggi', en: 'Scales and arpeggios' },
+      text: {
+        it: 'Le scale sono la palestra delle dita. Sol maggiore ha un ♯ (Fa♯) e la stessa diteggiatura di Do; l\'arpeggio salta le note della scala e usa 1-2-3 / 1-2-3-5. Prima lenti in Attesa, poi a tempo col metronomo.',
+        en: 'Scales are the fingers\' gym. G major has one ♯ (F♯) and the same fingering as C; the arpeggio skips scale notes and uses 1-2-3 / 1-2-3-5. Slowly in Wait mode first, then in time with the metronome.',
+      },
+      steps: [
+        song('l15a', tech('major', 7), 'both', 'wait', 0.85),
+        song('l15b', tech('arp-major', 0), 'both', 'wait', 0.85),
+        song('l15c', tech('major', 7, 2, 70), 'both', 'rhythm', 0.8),
+      ],
+    },
+    {
+      id: 'l16',
+      title: { it: 'Le armature di chiave', en: 'Key signatures' },
+      text: {
+        it: 'L\'armatura dice quali note sono sempre alterate. Con i diesis la tonalità maggiore è un semitono sopra l\'ultimo ♯; con i bemolle è il penultimo ♭. Esplora il circolo delle quinte, poi fai il quiz.',
+        en: 'The key signature says which notes are always altered. With sharps the major key is a semitone above the last ♯; with flats it is the second-to-last ♭. Explore the circle of fifths, then take the quiz.',
+      },
+      steps: [
+        { id: 'l16a', kind: 'keys', all: false, minor: false, minAcc: 0.8 },
+        { id: 'l16b', kind: 'keys', all: false, minor: true, minAcc: 0.7 },
+      ],
+    },
+    {
+      id: 'l17',
+      title: { it: 'Leggere il ritmo', en: 'Reading rhythm' },
+      text: {
+        it: 'Conta sempre i tempi della battuta: "uno, due, tre, quattro". Le crome si contano "uno-e, due-e". Batti il ritmo prima con la mano su un tasto, senza pensare alle note.',
+        en: 'Always count the beats of the bar: "one, two, three, four". Eighths are counted "one-and, two-and". Tap the rhythm on a key first, without thinking about notes.',
+      },
+      steps: [
+        { id: 'l17a', kind: 'rhythm', level: 1, minAcc: 0.9 },
+        { id: 'l17b', kind: 'rhythm', level: 2, minAcc: 0.85 },
+        { id: 'l17c', kind: 'rhythm', level: 3, minAcc: 0.8 },
+      ],
+    },
+    {
+      id: 'l18',
+      title: { it: 'Prima vista', en: 'Sight-reading' },
+      text: {
+        it: 'Prima di suonare guarda tonalità, tempo e la nota più alta e più bassa. Poi vai avanti senza fermarti sugli errori: a prima vista conta la continuità. Ogni volta la melodia è nuova.',
+        en: 'Before playing, check the key, the time signature and the highest and lowest notes. Then keep going without stopping on mistakes: in sight-reading continuity matters. The melody is new every time.',
+      },
+      steps: [
+        { id: 'l18a', kind: 'sight', level: 1, hands: 'R', mode: 'wait', minAcc: 0.85 },
+        { id: 'l18b', kind: 'sight', level: 2, hands: 'B', mode: 'wait', minAcc: 0.8 },
+        { id: 'l18c', kind: 'sight', level: 2, hands: 'R', mode: 'rhythm', minAcc: 0.75 },
+      ],
+    },
+  ],
+});
+
 export function allSteps(): Step[] {
   return CURRICULUM.flatMap((u) => u.lessons.flatMap((l) => l.steps));
 }
@@ -190,6 +253,12 @@ export function satisfies(step: Step, e: DoneEvent): boolean {
     if (step.accidentals && !e.accidentals) return false;
     if (!step.anyOctave && e.anyOctave) return false;
     return true;
+  }
+  if (step.kind === 'keys' && e.kind === 'keys') return (!step.all || e.all) && (!step.minor || e.minor);
+  if (step.kind === 'rhythm' && e.kind === 'rhythm') return e.level >= step.level;
+  if (step.kind === 'sight' && e.kind === 'sight') {
+    const handsOk = step.hands === e.hands || e.hands === 'B';
+    return e.level >= step.level && handsOk && (step.mode === 'wait' || e.mode === 'rhythm');
   }
   if (step.kind === 'theory' && e.kind === 'theory') {
     if (e.what !== step.what || e.mode !== step.mode) return false;
