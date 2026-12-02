@@ -92,6 +92,10 @@ function PlayerInner({ song, stored, back, onReimport }: {
       silenceAll();
       if (engine.opts.mode === 'listen') return;
       recordRun(song.id, sum, true);
+      const sp = parseSightId(song.id);
+      if (sp) {
+        emitDone({ kind: 'sight', level: sp.level, hands: sp.hands, mode: engine.opts.mode, accuracy: sum.accuracy });
+      }
       emitDone({
         kind: 'song', songId: song.id, hands: engine.opts.hands, mode: engine.opts.mode, speed: sum.speed, accuracy: sum.accuracy,
         pedal: sum.pedal ? sum.pedal.ok / Math.max(1, sum.pedal.ok + sum.pedal.missed) : null,

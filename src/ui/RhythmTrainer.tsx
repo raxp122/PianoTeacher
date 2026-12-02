@@ -5,8 +5,9 @@ import { inputBus } from '../input/bus';
 import { createStore } from '../state/store';
 import { generateBars, onsets, scoreTaps, type RhythmScore, type RToken } from '../theory/rhythm';
 import { Row, Seg, Switch } from './controls';
+import { emitDone } from '../path/events';
 
-const prefs = createStore('pt.rhythm', { level: 1, bars: 1, bpm: 70, metronome: true });
+export const rhythmPrefs = createStore('pt.rhythm', { level: 1, bars: 1, bpm: 70, metronome: true });
 
 const BEAT_W = 84;
 const LEFT = 56;
@@ -96,7 +97,7 @@ type Phase = 'idle' | 'count' | 'play' | 'done';
 
 export function RhythmTrainer({ back }: { back: () => void }) {
   const t = useT();
-  const p = prefs.use();
+  const p = rhythmPrefs.use();
   const [bars, setBars] = useState<RToken[][]>(() => generateBars(p.level, p.bars));
   const [phase, setPhase] = useState<Phase>('idle');
   const [beat, setBeat] = useState(-1);
@@ -158,6 +159,7 @@ export function RhythmTrainer({ back }: { back: () => void }) {
       setPhase('done');
       setBeat(-1);
       setHistory((h) => [...h, s.accuracy]);
+      emitDone({ kind: 'rhythm', level: p.level, accuracy: s.accuracy });
     }, end - performance.now()));
   };
 
@@ -188,13 +190,13 @@ export function RhythmTrainer({ back }: { back: () => void }) {
       </div>
       <div className="card" style={{ marginTop: 14 }}>
         <Row label={t('exLevel')} help={t('rhythmLevelHelp')}>
-          <Seg value={p.level} onChange={(v) => prefs.set({ level: v })} options={[[1, '1'], [2, '2'], [3, '3'], [4, '4']]} />
+          <Seg value={p.level} onChange={(v) => rhythmPrefs.set({ level: v })} options={[[1, '1'], [2, '2'], [3, '3'], [4, '4']]} />
         </Row>
-        <Row label={t('bars')}><Seg value={p.bars} onChange={(v) => prefs.set({ bars: v })} options={[[1, '1'], [2, '2']]} /></Row>
+        <Row label={t('bars')}><Seg value={p.bars} onChange={(v) => rhythmPrefs.set({ bars: v })} options={[[1, '1'], [2, '2']]} /></Row>
         <Row label={<>{t('bpm')} <b>{p.bpm}</b></>}>
-          <input type="range" min={40} max={140} step={2} value={p.bpm} onChange={(e) => prefs.set({ bpm: Number(e.target.value) })} />
+          <input type="range" min={40} max={140} step={2} value={p.bpm} onChange={(e) => rhythmPrefs.set({ bpm: Number(e.target.value) })} />
         </Row>
-        <Row label={t('rhythmMetronome')}><Switch checked={p.metronome} onChange={(v) => prefs.set({ metronome: v })} /></Row>
+        <Row label={t('rhythmMetronome')}><Switch checked={p.metronome} onChange={(v) => rhythmPrefs.set({ metronome: v })} /></Row>
       </div>
 
       <div className="rhythm-box">

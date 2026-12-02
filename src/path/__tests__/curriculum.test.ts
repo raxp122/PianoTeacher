@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { builtinSongs } from '../../songs/library';
+import { parseTechId } from '../../songs/technique';
 import { allSteps, satisfies } from '../curriculum';
 import { emitDone } from '../events';
 import { nextLesson, pathProgress } from '../progress';
@@ -8,7 +9,7 @@ describe('guided path', () => {
   it('only references existing songs and has unique ids', () => {
     const ids = new Set(builtinSongs().map((s) => s.id));
     const steps = allSteps();
-    for (const s of steps) if (s.kind === 'song') expect(ids.has(s.songId), s.songId).toBe(true);
+    for (const s of steps) if (s.kind === 'song') expect(ids.has(s.songId) || !!parseTechId(s.songId), s.songId).toBe(true);
     expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
   });
 
@@ -24,6 +25,16 @@ describe('guided path', () => {
     const ped = allSteps().find((s) => s.id === 'l10a')!;
     expect(satisfies(ped, { kind: 'song', songId: 'ex-legato-pedal', hands: 'both', mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: null })).toBe(false);
     expect(satisfies(ped, { kind: 'song', songId: 'ex-legato-pedal', hands: 'both', mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: 0.8 })).toBe(true);
+  });
+
+  it('matches the newer exercise kinds', () => {
+    const st = (id: string) => allSteps().find((s) => s.id === id)!;
+    expect(satisfies(st('l16b'), { kind: 'keys', all: true, minor: true, accuracy: 0.8 })).toBe(true);
+    expect(satisfies(st('l16b'), { kind: 'keys', all: true, minor: false, accuracy: 0.9 })).toBe(false);
+    expect(satisfies(st('l17b'), { kind: 'rhythm', level: 3, accuracy: 0.9 })).toBe(true);
+    expect(satisfies(st('l17b'), { kind: 'rhythm', level: 1, accuracy: 1 })).toBe(false);
+    expect(satisfies(st('l18c'), { kind: 'sight', level: 2, hands: 'B', mode: 'rhythm', accuracy: 0.8 })).toBe(true);
+    expect(satisfies(st('l18c'), { kind: 'sight', level: 2, hands: 'R', mode: 'wait', accuracy: 0.9 })).toBe(false);
   });
 
   it('ticks steps when activities are done and moves to the next lesson', () => {

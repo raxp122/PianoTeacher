@@ -9,6 +9,7 @@ import { alteredLetters, CIRCLE, keyLabel, KEY_SIGS, tonicPc } from '../theory/k
 import { grade, type CardStat } from '../theory/reading';
 import { Row, Seg, Switch } from './controls';
 import { Staff } from './Staff';
+import { emitDone } from '../path/events';
 
 export const keysStore = createStore('pt.keys', {
   tab: 'circle' as 'circle' | 'quiz',
@@ -142,7 +143,13 @@ function Quiz({ naming }: { naming: 'solfege' | 'letter' }) {
     setAnswer({ ok, text: `${ok ? '✓' : `✗ ${t('readingItIs')}`} ${keyLabel(q.n, q.minor, naming)} ${q.minor ? t('q_min') : t('q_maj')}` });
     results.current.push(ok);
     setCount(results.current.length);
-    window.setTimeout(() => { if (results.current.length >= SESSION) { setRunning(false); setQ(null); } else next(); }, ok ? 700 : 1800);
+    window.setTimeout(() => {
+      if (results.current.length >= SESSION) {
+        setRunning(false);
+        setQ(null);
+        emitDone({ kind: 'keys', all: keysStore.get().all, minor: keysStore.get().minor, accuracy: results.current.filter(Boolean).length / results.current.length });
+      } else next();
+    }, ok ? 700 : 1800);
   };
   const ok = results.current.filter(Boolean).length;
   return (

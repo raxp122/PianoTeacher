@@ -3,10 +3,14 @@ import { useT } from '../i18n';
 import { CURRICULUM, type Lesson, type Step } from '../path/curriculum';
 import { lessonDone, nextLesson, pathProgress } from '../path/progress';
 import { builtinSongs } from '../songs/library';
+import { parseTechId, techTitle } from '../songs/technique';
 import { practicePrefs } from '../state/practice';
 import { settings } from '../state/settings';
 import { readingStore } from './ReadingTrainer';
 import { theoryStore } from './TheoryTrainer';
+import { keysStore } from './KeysPage';
+import { rhythmPrefs } from './RhythmTrainer';
+import { openNewSight, sightPrefs } from './SightPage';
 
 /** Open the activity of a step with its settings already applied. */
 function launch(step: Step, go: (r: string) => void) {
@@ -23,6 +27,16 @@ function launch(step: Step, go: (r: string) => void) {
   } else if (step.kind === 'reading') {
     readingStore.set({ clefMode: step.clefMode, ledger: step.ledger, accidentals: step.accidentals, anyOctave: step.anyOctave });
     go('exercises/reading');
+  } else if (step.kind === 'keys') {
+    keysStore.set({ tab: 'quiz', all: step.all, minor: step.minor });
+    go('exercises/keys');
+  } else if (step.kind === 'rhythm') {
+    rhythmPrefs.set({ level: step.level });
+    go('exercises/rhythm');
+  } else if (step.kind === 'sight') {
+    sightPrefs.set({ level: step.level, hands: step.hands });
+    openNewSight(go, { ...sightPrefs.get(), level: step.level, hands: step.hands });
+    practicePrefs.set({ mode: step.mode });
   } else {
     const cur = theoryStore.get();
     theoryStore.set({ [step.what]: { ...cur[step.what], mode: step.mode, all: step.all, ...(step.what === 'chords' ? { inversions: step.inversions } : {}) } } as never);
@@ -32,7 +46,7 @@ function launch(step: Step, go: (r: string) => void) {
 
 export function PathPage({ go }: { go: (r: string) => void }) {
   const t = useT();
-  const { lang } = settings.use();
+  const { lang, naming } = settings.use();
   const { done } = pathProgress.use();
   const next = nextLesson(done);
   const [openId, setOpenId] = useState<string | null>(next?.id ?? null);
@@ -40,6 +54,8 @@ export function PathPage({ go }: { go: (r: string) => void }) {
   const completed = CURRICULUM.reduce((a, u) => a + u.lessons.filter((l) => lessonDone(l, done)).length, 0);
 
   const songTitle = (id: string) => {
+    const tp = parseTechId(id);
+    if (tp) return techTitle(tp, lang, naming);
     const s = builtinSongs().find((x) => x.id === id);
     const p = (s?.title ?? id).split(' / ');
     return p.length === 2 ? (lang === 'it' ? p[0] : p[1]) : p[0];
@@ -54,6 +70,9 @@ export function PathPage({ go }: { go: (r: string) => void }) {
       const clef = s.clefMode === 'treble' ? t('clefTreble') : s.clefMode === 'bass' ? t('clefBass') : t('clefBoth');
       return `${t('readingTitle')} · ${clef} · ${t('readingLedger').toLowerCase()} ${s.ledger}${s.anyOctave ? ` · ${t('readingAnyOctave').toLowerCase()}` : ''} · ${pct}`;
     }
+    if (s.kind === 'keys') return `${t('exKeys')} · ${t('keysQuiz')}${s.minor ? ` · ${t('keysAlsoMinor').toLowerCase()}` : ''} · ${pct}`;
+    if (s.kind === 'rhythm') return `${t('exRhythm')} · ${t('exLevel').toLowerCase()} ${s.level} · ${pct}`;
+    if (s.kind === 'sight') return `${t('exSight')} · ${t('exLevel').toLowerCase()} ${s.level} · ${s.hands === 'B' ? t('handBoth') : s.hands === 'L' ? t('handLeft') : t('handRight')} · ${s.mode === 'wait' ? t('modeWait') : t('modeRhythm')} · ${pct}`;
     const what = s.what === 'intervals' ? t('exIntervals') : t('exChords');
     const mode = s.mode === 'recognize' ? t('modeRecognize') : s.mode === 'play' ? t('modePlay') : t('modeEar');
     return `${what} · ${mode}${s.all ? ` · ${t('levelAll')}` : ''}${s.inversions ? ` · ${t('exInversions')}` : ''} · ${pct}`;

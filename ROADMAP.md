@@ -64,7 +64,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Sight-reading generator: 5 levels (five-finger C → 4 accidentals, minor keys, 3/4, dotted rhythms, broken-chord left hand), hands R/L/both, 4 or 8 bars; melodies follow a bar harmony (I-IV-V) and end on the tonic; open in sheet view + wait mode, *New melody* in the player.
 
 ## Fase 8 — Percorso e progressi
-- ✅ **Guided path**: 14 lessons in 4 units (first steps, reading & listening, chords & pedal, first repertoire). Each lesson has a short explanation and steps (a song with given hands/mode/speed/pedal or an exercise with given options, with a target score). *Start* opens the activity pre-configured; steps tick automatically whenever the goal is reached.
+- ✅ **Guided path**: 18 lessons in 5 units (+ technique and reading: scales/arpeggios, key signatures, rhythm reading, sight-reading) (first steps, reading & listening, chords & pedal, first repertoire). Each lesson has a short explanation and steps (a song with given hands/mode/speed/pedal or an exercise with given options, with a target score). *Start* opens the activity pre-configured; steps tick automatically whenever the goal is reached.
 - **Spaced repetition** (SM-2 style) for theory cards and difficult bars.
 - ✅ Progress page: practice time (counted from notes played, pauses excluded), day streak and best, last-two-weeks chart, exercise mastery, per-song runs/time/best.
 - ✅ Stars per song (70/85/95%) on the library cards. (Error heat-map per bar + "practice these" already in the player.)
