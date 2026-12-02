@@ -15,6 +15,7 @@ import { Library } from './ui/Library';
 import { Player } from './ui/Player';
 import { Exercises } from './ui/Exercises';
 import { ReadingTrainer } from './ui/ReadingTrainer';
+import { TheoryTrainer } from './ui/TheoryTrainer';
 import { Editor } from './ui/Editor';
 import { SettingsPage } from './ui/SettingsPage';
 
@@ -132,6 +133,10 @@ export function App() {
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
         {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
         {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
+        {route === 'exercises/intervals' && <TheoryTrainer key={route} kind="intervals" back={() => go('exercises')} />}
+        {route === 'exercises/chords' && <TheoryTrainer key={route} kind="chords" back={() => go('exercises')} />}
+        {route === 'exercises/ear-intervals' && <TheoryTrainer key={route} kind="intervals" forceMode="ear" back={() => go('exercises')} />}
+        {route === 'exercises/ear-chords' && <TheoryTrainer key={route} kind="chords" forceMode="ear" back={() => go('exercises')} />}
         {route.startsWith('editor/') && <Editor key={route} songId={decodeURIComponent(route.slice(7))} go={go} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}

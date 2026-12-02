@@ -280,3 +280,5 @@ input[type='range'] { accent-color: var(--accent); }
 .roll-keys { position: sticky; left: 0; z-index: 2; flex: none; display: block; cursor: pointer; }
 .roll-grid { display: block; touch-action: none; user-select: none; cursor: crosshair; }
 .roll-help { padding: 6px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+.answer-grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; max-width: 640px; }
+.big-listen { font-size: 18px; padding: 14px 22px; margin: 26px 0 10px; }
