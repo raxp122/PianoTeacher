@@ -8,6 +8,8 @@ import { midi } from './input/midi';
 import { FEATURES } from './features';
 import { settings } from './state/settings';
 import { startWakeLockManager } from './state/wakeLock';
+import { startActivityTracker } from './state/activity';
+import { Progress } from './ui/Progress';
 import { useMic } from './state/useMic';
 import { useMidi } from './state/useMidi';
 import { FreePlay } from './ui/FreePlay';
@@ -37,6 +39,7 @@ function useServices() {
   const s = settings.use();
   useEffect(() => attachComputerKeyboard(), []);
   useEffect(() => startWakeLockManager(), []);
+  useEffect(() => startActivityTracker(), []);
   useEffect(() => {
     // Try to connect silently: Chrome only prompts the first time.
     void midi.connect();
@@ -112,6 +115,7 @@ export function App() {
   const tabs: [Route, string][] = [
     ['library', t('navLibrary')],
     ['exercises', t('navExercises')],
+    ['progress', t('navProgress')],
     ['free', t('navFree')],
     ['settings', t('navSettings')],
   ];
@@ -138,6 +142,7 @@ export function App() {
         {route === 'exercises/ear-intervals' && <TheoryTrainer key={route} kind="intervals" forceMode="ear" back={() => go('exercises')} />}
         {route === 'exercises/ear-chords' && <TheoryTrainer key={route} kind="chords" forceMode="ear" back={() => go('exercises')} />}
         {route.startsWith('editor/') && <Editor key={route} songId={decodeURIComponent(route.slice(7))} go={go} />}
+        {route === 'progress' && <Progress open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}
       </main>

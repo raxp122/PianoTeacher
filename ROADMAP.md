@@ -65,8 +65,8 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 ## Fase 8 — Percorso e progressi
 - **Guided path** of lessons from beginner to intermediate, plus free exercises.
 - **Spaced repetition** (SM-2 style) for theory cards and difficult bars.
-- Stats: practice time, streaks, accuracy per song, **error heat-map per bar** with "practice the hard bars".
-- Gamification: stars per song, streaks.
+- ✅ Progress page: practice time (counted from notes played, pauses excluded), day streak and best, last-two-weeks chart, exercise mastery, per-song runs/time/best.
+- ✅ Stars per song (70/85/95%) on the library cards. (Error heat-map per bar + "practice these" already in the player.)
 - ✅ Full **backup export/import** (JSON: settings, progress, uploaded songs, recordings).
 - Profiles.
 - ✅ PWA: installable (Chrome: install icon in the address bar; iPad: Share → Add to Home Screen), works offline after the first visit.

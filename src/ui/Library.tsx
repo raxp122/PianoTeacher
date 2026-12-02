@@ -3,6 +3,8 @@ import { useT } from '../i18n';
 import { builtinSongs } from '../songs/library';
 import { deleteImported, importMidiFile, useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
+import { stars } from '../state/activity';
+import { Stars } from './Progress';
 import { settings } from '../state/settings';
 import { RecordingsList } from './RecordingsList';
 
@@ -47,7 +49,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
 
   const best = (id: string) => {
     const s = stats[id];
-    return s && s.bestAccuracy > 0 ? <span className="badge">{t('best')} {Math.round(s.bestAccuracy * 100)}%</span> : null;
+    return s && s.bestAccuracy > 0 ? <><Stars n={stars(s.bestAccuracy)} /><span className="badge">{Math.round(s.bestAccuracy * 100)}%</span></> : null;
   };
 
   return (
