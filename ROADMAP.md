@@ -59,7 +59,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Intervals and chords (triads, inversions): recognise on the staff, play on the keyboard, or by ear; correct spelling, spaced repetition.
 - Note reading (treble/bass), intervals, scales, chords & inversions, key signatures, circle of fifths, rhythm reading.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
-- Technique: scales and arpeggios with metronome.
+- ✅ Technique: scales (major, natural/harmonic/melodic minor, chromatic) and arpeggios in all 12 keys, 1–2 octaves, quarters/eighths, any BPM — generated as practice songs with metronome, count-in and key-aware suggested fingering; stats and stars per exercise.
 - Random sight-reading generator calibrated on your level.
 
 ## Fase 8 — Percorso e progressi

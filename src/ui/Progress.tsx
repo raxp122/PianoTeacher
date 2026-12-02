@@ -1,5 +1,6 @@
 import { useT } from '../i18n';
 import { builtinSongs } from '../songs/library';
+import { parseTechId, techTitle } from '../songs/technique';
 import { activity, addDays, bestStreak, dayKey, stars, streak } from '../state/activity';
 import { useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
@@ -20,7 +21,7 @@ export function Stars({ n }: { n: number }) {
 
 export function Progress({ open }: { open: (id: string) => void }) {
   const t = useT();
-  const { lang } = settings.use();
+  const { lang, naming } = settings.use();
   const { days } = activity.use();
   const ss = songStats.use();
   const imported = useImportedSongs() ?? [];
@@ -37,10 +38,12 @@ export function Progress({ open }: { open: (id: string) => void }) {
   const titleOf = (id: string) => {
     const b = builtinSongs().find((s) => s.id === id);
     if (b) { const p = b.title.split(' / '); return p.length === 2 ? (lang === 'it' ? p[0] : p[1]) : b.title; }
+    const tp = parseTechId(id);
+    if (tp) return techTitle(tp, lang, naming);
     return imported.find((s) => s.id === id)?.title ?? id;
   };
   const songRows = Object.entries(ss)
-    .filter(([id]) => builtinSongs().some((s) => s.id === id) || imported.some((s) => s.id === id))
+    .filter(([id]) => builtinSongs().some((s) => s.id === id) || imported.some((s) => s.id === id) || !!parseTechId(id))
     .sort((a, b) => b[1].lastPlayed - a[1].lastPlayed);
 
   const known = (stats: Record<string, CardStat>) => Object.values(stats).filter((c) => c.box >= 4).length;
