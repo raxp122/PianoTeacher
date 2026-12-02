@@ -23,6 +23,7 @@ import { TheoryTrainer } from './ui/TheoryTrainer';
 import { TechniquePage } from './ui/TechniquePage';
 import { KeysPage } from './ui/KeysPage';
 import { RhythmTrainer } from './ui/RhythmTrainer';
+import { SightPage } from './ui/SightPage';
 import { Editor } from './ui/Editor';
 import { SettingsPage } from './ui/SettingsPage';
 
@@ -144,6 +145,7 @@ export function App() {
         {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
         {route === 'exercises/technique' && <TechniquePage go={go} />}
         {route === 'exercises/keys' && <KeysPage go={go} />}
+        {route === 'exercises/sight' && <SightPage go={go} />}
         {route === 'exercises/rhythm' && <RhythmTrainer back={() => go('exercises')} />}
         {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
         {route === 'exercises/intervals' && <TheoryTrainer key={route} kind="intervals" back={() => go('exercises')} />}
