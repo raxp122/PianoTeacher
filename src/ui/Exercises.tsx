@@ -4,9 +4,9 @@ export function Exercises({ open }: { open: (id: string) => void }) {
   const t = useT();
   const items: { id: string; title: string; desc: string; soon?: boolean }[] = [
     { id: 'reading', title: t('readingTitle'), desc: t('readingDesc') },
-    { id: 'intervals', title: t('exIntervals'), desc: t('soon'), soon: true },
-    { id: 'chords', title: t('exChords'), desc: t('soon'), soon: true },
-    { id: 'ear', title: t('exEar'), desc: t('soon'), soon: true },
+    { id: 'intervals', title: t('exIntervals'), desc: t('exIntervalsDesc') },
+    { id: 'chords', title: t('exChords'), desc: t('exChordsDesc') },
+    { id: 'ear-intervals', title: t('exEar'), desc: t('exEarDesc') },
   ];
   return (
     <div className="container">

@@ -124,3 +124,11 @@ export function isAnswer(card: Card, pitch: number, anyOctave: boolean): boolean
   const target = noteToPitch(card.note);
   return anyOctave ? ((pitch - target) % 12 + 12) % 12 === 0 : pitch === target;
 }
+
+const SOLFEGE_LETTER: Record<Letter, string> = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+
+/** Name as written (D♭ stays D♭), optionally with the octave. */
+export function writtenLabel(n: WrittenNote, naming: 'solfege' | 'letter', withOctave = true): string {
+  const name = (naming === 'solfege' ? SOLFEGE_LETTER[n.letter] : n.letter) + (n.acc === '#' ? '♯' : n.acc === 'b' ? '♭' : '');
+  return withOctave ? name + n.octave : name;
+}

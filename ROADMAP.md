@@ -56,6 +56,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 
 ## Fase 7 — Teoria ed ear training 🚧
 - ✅ Note reading (treble/bass/both, ledger lines, accidentals) with spaced repetition and per-note progress.
+- ✅ Intervals and chords (triads, inversions): recognise on the staff, play on the keyboard, or by ear; correct spelling, spaced repetition.
 - Note reading (treble/bass), intervals, scales, chords & inversions, key signatures, circle of fifths, rhythm reading.
 - Ear training: notes, intervals, chord qualities, melodic dictation.
 - Technique: scales and arpeggios with metronome.

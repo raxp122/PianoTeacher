@@ -3,6 +3,9 @@ import { BOTTOM_LINE, diatonic, type Clef, type WrittenNote } from '../theory/re
 interface Props {
   clef: Clef;
   note: WrittenNote | null;
+  /** Several notes: drawn as a chord (same time) or melodically (side by side). */
+  notes?: WrittenNote[];
+  layout?: 'chord' | 'melodic';
   /** Colour state of the note head. */
   state?: 'idle' | 'ok' | 'bad';
   /** A wrongly played note shown faintly (same clef). */
@@ -12,7 +15,7 @@ interface Props {
 const S = 14; // distance between staff lines (px)
 
 /** Single staff with clef and one note (SVG, scales with its container). */
-export function Staff({ clef, note, state = 'idle', ghost }: Props) {
+export function Staff({ clef, note, notes, layout = 'chord', state = 'idle', ghost }: Props) {
   const width = 260;
   const top = 5 * S; // room for ledger lines above
   const height = top + 4 * S + 5 * S;
@@ -54,6 +57,35 @@ export function Staff({ clef, note, state = 'idle', ghost }: Props) {
     );
   };
 
+  /** Stacked chord: one stem, seconds displaced, accidentals staggered. */
+  const chord = (ns: WrittenNote[]) => {
+    const sorted = [...ns].sort((a, b) => diatonic(a) - diatonic(b));
+    const mid = sorted.reduce((a, n) => a + diatonic(n) - BOTTOM_LINE[clef], 0) / sorted.length;
+    const stemUp = mid < 4;
+    const xs = sorted.map(() => x);
+    for (let i = 1; i < sorted.length; i++) {
+      if (diatonic(sorted[i]) - diatonic(sorted[i - 1]) === 1 && xs[i - 1] === x) xs[i] = x + S * 1.2;
+    }
+    const ys = sorted.map(yOf);
+    const stemX = stemUp ? x + S * 0.56 : x - S * 0.56;
+    let acc = 0;
+    return (
+      <g>
+        {sorted.map((n, i) => <g key={`l${i}`}>{ledgers(n, xs[i])}</g>)}
+        {[...sorted].reverse().map((n, ri) => {
+          if (!n.acc) return null;
+          const i = sorted.length - 1 - ri;
+          const ax = x - 24 - (acc++ % 2) * 16;
+          return <text key={`a${i}`} x={ax} y={ys[i] + 7} fontSize={S * 1.6} textAnchor="middle" fill={color} fontFamily="serif">{n.acc === '#' ? '♯' : '♭'}</text>;
+        })}
+        {sorted.map((_, i) => (
+          <ellipse key={`h${i}`} cx={xs[i]} cy={ys[i]} rx={S * 0.62} ry={S * 0.44} transform={`rotate(-20 ${xs[i]} ${ys[i]})`} fill={color} />
+        ))}
+        <line x1={stemX} x2={stemX} y1={stemUp ? ys[0] : ys[ys.length - 1]} y2={stemUp ? ys[ys.length - 1] - S * 3.4 : ys[0] + S * 3.4} stroke={color} strokeWidth={1.6} />
+      </g>
+    );
+  };
+
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="staff" role="img" aria-label="staff">
       {[0, 1, 2, 3, 4].map((i) => (
@@ -66,6 +98,8 @@ export function Staff({ clef, note, state = 'idle', ghost }: Props) {
       )}
       {ghost && head(ghost, x + 46, 'var(--bad)', 0.45)}
       {note && head(note, x, color)}
+      {notes && layout === 'melodic' && notes.map((n, i) => <g key={i}>{head(n, x - 30 + i * 60, color)}</g>)}
+      {notes && layout === 'chord' && chord(notes)}
     </svg>
   );
 }
