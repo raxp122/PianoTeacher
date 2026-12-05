@@ -18,7 +18,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 
 ### Brani
 - Libreria inclusa di brani di pubblico dominio ed esercizi (Inno alla gioia, Minuetto in Sol, Per Elisa, Preludio in Do di Bach, scale, pedale legato…).
-- **Caricamento MIDI** (trascina il file o sceglilo) con **separazione automatica delle mani**, correggibile da "Mani e tracce".
+- **Caricamento MIDI** (trascina il file o sceglilo; lo stesso file, anche con un altro nome, non viene aggiunto due volte) con **separazione automatica delle mani**, correggibile da "Mani e tracce".
 - **Caricamento MusicXML** (`.musicxml`, `.mxl`, l'export di MuseScore): mani, battute, legature e diteggiature presi dalla partitura.
 
 ### Allenamento

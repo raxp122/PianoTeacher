@@ -18,7 +18,35 @@ export interface StoredSong {
   editorDoc?: EditorDoc;
   /** Original MusicXML for scores imported from MuseScore & co. (keeps fingering, pedal, hands). */
   musicxml?: string;
+  /** Fingerprint of the original file, to spot the same file imported twice. */
+  hash?: string;
 }
+
+/** SHA-256 of the file's bytes (FNV-1a fallback where WebCrypto is missing). */
+export async function fingerprint(content: ArrayBuffer | string): Promise<string> {
+  const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : new Uint8Array(content);
+  if (globalThis.crypto?.subtle) {
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 0x811c9dc5;
+  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return `fnv-${h.toString(16)}-${bytes.length}`;
+}
+
+/** An imported song made from exactly this file, if any (editor-made songs excluded). */
+async function findDuplicate(hash: string): Promise<StoredSong | undefined> {
+  if (imported === null) await load();
+  for (const s of imported ?? []) {
+    if (s.editorDoc || s.id.startsWith('fromrec-')) continue;
+    const h = s.hash ?? await fingerprint(s.musicxml ?? s.data);
+    if (!s.hash) s.hash = h; // memo for this session
+    if (h === hash) return s;
+  }
+  return undefined;
+}
+
+export interface ImportResult { id: string; title: string; duplicate: boolean }
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -45,17 +73,22 @@ export function useImportedSongs(): StoredSong[] | null {
   return imported;
 }
 
-export async function importMidiFile(file: File): Promise<string> {
+/** Import a MIDI or MusicXML file; the same file already in the library isn't added again. */
+export async function importMidiFile(file: File): Promise<ImportResult> {
   if (/\.(musicxml|xml|mxl)$/i.test(file.name)) return importMusicXmlFile(file);
   const data = await file.arrayBuffer();
+  const hash = await fingerprint(data);
+  const dup = await findDuplicate(hash);
+  if (dup) return { id: dup.id, title: dup.title, duplicate: true };
   const title = file.name.replace(/\.(mid|midi|kar)$/i, '').replace(/[_-]+/g, ' ').trim();
-  return importMidiData(data, title, `import-${Date.now().toString(36)}`);
+  const id = await importMidiData(data, title, `import-${Date.now().toString(36)}`, hash);
+  return { id, title, duplicate: false };
 }
 
 /** Store a MIDI file in the library. Reusing an id replaces that song. */
-export async function importMidiData(data: ArrayBuffer, title: string, id: string): Promise<string> {
+export async function importMidiData(data: ArrayBuffer, title: string, id: string, hash?: string): Promise<string> {
   parseMidi(data); // throws if invalid
-  await dbPut<StoredSong>('songs', { id, title, addedAt: Date.now(), data, options: defaultImportOptions() });
+  await dbPut<StoredSong>('songs', { id, title, addedAt: Date.now(), data, options: defaultImportOptions(), ...(hash ? { hash } : {}) });
   await load();
   return id;
 }
@@ -126,16 +159,19 @@ export async function loadEditorDoc(id: string): Promise<{ doc: EditorDoc; copy:
 }
 
 /** Import a MusicXML score (.musicxml / .xml / compressed .mxl). */
-export async function importMusicXmlFile(file: File): Promise<string> {
+export async function importMusicXmlFile(file: File): Promise<ImportResult> {
   const buf = await file.arrayBuffer();
   const xml = /\.mxl$/i.test(file.name) ? await unzipMxl(buf) : new TextDecoder().decode(buf);
+  const hash = await fingerprint(xml);
+  const dup = await findDuplicate(hash);
+  if (dup) return { id: dup.id, title: dup.title, duplicate: true };
   const id = `xml-${Date.now().toString(36)}`;
   const fallback = file.name.replace(/\.(musicxml|xml|mxl)$/i, '').replace(/[_-]+/g, ' ').trim();
   const song = parseMusicXml(xml, id, fallback); // throws if not a score
   const midi = docToMidi(docFromSong(song));
   await dbPut<StoredSong>('songs', {
-    id, title: song.title, addedAt: Date.now(), data: midi.slice().buffer as ArrayBuffer, options: defaultImportOptions(), musicxml: xml,
+    id, title: song.title, addedAt: Date.now(), data: midi.slice().buffer as ArrayBuffer, options: defaultImportOptions(), musicxml: xml, hash,
   });
   await load();
-  return id;
+  return { id, title: song.title, duplicate: false };
 }

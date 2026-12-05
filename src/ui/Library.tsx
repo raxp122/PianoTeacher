@@ -30,21 +30,27 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const handleFiles = async (list: FileList | null) => {
     setError('');
+    setNotice('');
     // Copy now: the input is reset right after, which empties the live FileList.
     const files = list ? Array.from(list) : [];
     if (!files.length) return;
     let last = '';
+    const dups: string[] = [];
     for (const f of files) {
       try {
-        last = await importMidiFile(f);
+        const r = await importMidiFile(f);
+        last = r.id;
+        if (r.duplicate) dups.push(r.title);
       } catch {
         setError(t('importError'));
       }
     }
-    if (last && files.length === 1) open(last);
+    if (dups.length) setNotice(t('importDuplicate').replace('{titles}', dups.join(', ')));
+    if (last && files.length === 1 && !dups.length) open(last);
   };
 
   const best = (id: string) => {
@@ -71,6 +77,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
         <input ref={fileRef} type="file" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
       </div>
       {error && <div className="notice" style={{ marginTop: 10 }}>{error}</div>}
+      {notice && <div className="notice" style={{ marginTop: 10 }}>{notice}</div>}
       <div style={{ marginTop: 10 }}>
         <button className="btn" onClick={() => edit('new')}>✎ {t('editorNew')}</button>
       </div>
