@@ -34,6 +34,7 @@ describe('wait mode', () => {
     run(e, 2);
     e.noteOn(61, now);
     expect(e.waiting).toBe(true);
+    e.noteOff(61);
     e.noteOn(60, now);
     expect(e.waiting).toBe(false);
     run(e, 2);
@@ -273,5 +274,51 @@ describe('start by playing', () => {
     const e = new PracticeEngine(song, { ...defaultOptions(), hands: 'R' });
     e.start();
     expect(e.startOnNote(60, now)).toBe(false);
+  });
+});
+
+describe('chords with extra keys (wait mode)', () => {
+  const toChord = () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R' });
+    e.start();
+    run(e, 1.6); e.noteOn(60, now); e.noteOff(60);
+    run(e, 1); e.noteOn(64, now); e.noteOff(64);
+    run(e, 1.5); // waiting on G4+C5
+    return e;
+  };
+
+  it('rejects the chord while a wrong key is held, accepts it clean', () => {
+    const e = toChord();
+    const rejected = vi.fn();
+    e.events.onChordRejected = rejected;
+    expect(e.waiting).toBe(true);
+    e.noteOn(66, now); e.noteOn(67, now); e.noteOn(72, now);
+    expect(rejected).toHaveBeenCalled();
+    expect(e.waiting).toBe(true);
+    e.noteOff(66); e.noteOff(67); e.noteOff(72);
+    now += 300;
+    e.noteOn(67, now); e.noteOn(72, now);
+    expect(e.waiting).toBe(false);
+  });
+
+  it('takes the chord back when a wrong key comes right after it', () => {
+    const e = toChord();
+    const hits = e.liveStats().hits;
+    e.noteOn(67, now); e.noteOn(72, now);
+    expect(e.waiting).toBe(false);
+    now += 30;
+    e.noteOn(74, now);
+    expect(e.liveStats().hits).toBe(hits);
+    expect([...e.hints().keys()].sort()).toEqual([67, 72]);
+  });
+
+  it('a wrong key long after the chord is just an error', () => {
+    const e = toChord();
+    e.noteOn(67, now); e.noteOn(72, now);
+    const hits = e.liveStats().hits;
+    now += 400;
+    e.noteOn(74, now);
+    expect(e.liveStats().hits).toBe(hits);
+    expect(e.liveStats().wrong).toBe(1);
   });
 });
