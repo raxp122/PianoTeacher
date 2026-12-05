@@ -3,6 +3,9 @@ import { barAt, type Hand, type Song, type SongNote } from '../songs/types';
 export type Mode = 'wait' | 'rhythm' | 'listen';
 export type HandSel = 'both' | 'L' | 'R';
 
+/** A wrong key this soon after a chord was accepted counts as part of it. */
+const CHORD_UNDO_MS = 80;
+
 export interface PracticeOptions {
   mode: Mode;
   hands: HandSel;
@@ -120,6 +123,8 @@ export interface EngineEvents {
   onDynamics?: (diff: number) => void;
   /** Feedback on a pedal change: right or missed. */
   onPedal?: (ok: boolean) => void;
+  /** A chord was played with extra wrong keys and not accepted. */
+  onChordRejected?: () => void;
 }
 
 const CHORD_WINDOW = 0.03; // seconds: notes closer than this form one step
@@ -140,6 +145,10 @@ export class PracticeEngine {
   stepIdx = 0;
   private autoIdx = 0;
   private pressed = new Map<number, number>();
+  /** Wrong keys pressed and still held down (wait mode). */
+  private wrongHeld = new Set<number>();
+  /** Last accepted step, so a wrong key arriving right after can undo it. */
+  private lastAccept: { at: number; stepIdx: number; prev: [number, number][] } | null = null;
   private stats = this.emptyStats();
   private runStart = 0;
   /** Last wrong note, for UI feedback. */
@@ -232,6 +241,7 @@ export class PracticeEngine {
   /** Jump to a song time; notes from there on become pending again. */
   seek(t: number) {
     this.time = t;
+    this.lastAccept = null;
     this.waiting = false;
     this.rewindTo = null;
     this.pressed.clear();
@@ -519,6 +529,11 @@ export class PracticeEngine {
     this.events.onChange?.();
   }
 
+  /** Feed a key release (wait mode tracks wrong keys still held). */
+  noteOff(pitch: number) {
+    this.wrongHeld.delete(pitch);
+  }
+
   /** Feed a key press. `now` is performance.now() in ms. */
   noteOn(pitch: number, now: number, ageMs = 0, velocity?: number) {
     if (!this.playing || this.opts.mode === 'listen') return;
@@ -534,6 +549,14 @@ export class PracticeEngine {
           for (const [p, t] of this.pressed) if (now - t > this.opts.chordToleranceMs) this.pressed.delete(p);
         }
         if ([...pitches].every((p) => this.pressed.has(p))) {
+          // A chord with extra wrong keys held down doesn't count: play it clean.
+          if (this.wrongHeld.size) {
+            this.pressed.clear();
+            this.events.onChordRejected?.();
+            this.events.onChange?.();
+            return;
+          }
+          this.lastAccept = { at: now, stepIdx: this.stepIdx, prev: pendingIdx.map((i) => [i, this.results[i]]) };
           for (const i of pendingIdx) {
             if (this.results[i] === R.Missed) this.results[i] = R.Late;
             else { this.results[i] = R.Hit; this.stats.hits++; }
@@ -553,7 +576,21 @@ export class PracticeEngine {
       const prev = this.steps[this.stepIdx - 1];
       if (prev && prev.idx.some((i) => this.song.notes[i].pitch === pitch) && !pitches.has(pitch)) return;
       if (pitches.has(pitch)) return; // too early, ignore
-      this.wrongNote(pitch, now, s.bar);
+      this.wrongHeld.add(pitch);
+      // A wrong key struck together with the chord (just after its last right
+      // note): take the chord back.
+      const la = this.lastAccept;
+      if (la && la.stepIdx === this.stepIdx - 1 && now - la.at <= CHORD_UNDO_MS) {
+        for (const [i, r] of la.prev) {
+          if (this.results[i] === R.Hit) this.stats.hits--;
+          this.results[i] = r;
+        }
+        this.stepIdx = la.stepIdx;
+        this.pressed.clear();
+        this.lastAccept = null;
+        this.events.onChordRejected?.();
+      }
+      this.wrongNote(pitch, now, this.steps[this.stepIdx].bar);
       return;
     }
 

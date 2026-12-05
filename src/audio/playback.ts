@@ -18,11 +18,15 @@ export function playSongNote(n: SongNote, speed: number) {
   if (piano) midi.send(n.pitch, n.velocity, dur * 1000);
 }
 
-/** The app presses / releases the sustain pedal (synth and piano). */
+/**
+ * The app presses / releases the sustain pedal. It always goes to the piano
+ * when a MIDI output is set, whatever plays the song: the notes you play
+ * sound on the piano, so that's where the pedal has to be.
+ */
 export function autoPedal(down: boolean) {
-  const { app, piano } = targets();
-  if (app) synth.setSustain(down);
-  if (piano) midi.sendCC(64, down ? 127 : 0);
+  const { app } = targets();
+  if (app || settings.get().echoInput) synth.setSustain(down);
+  if (midi.hasOutput) midi.sendCC(64, down ? 127 : 0);
 }
 
 export function silenceAll() {

@@ -94,6 +94,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
     onAutoNote: playSongNote,
     onAutoPedal: autoPedal,
     onBeat: (b) => synth.click(b.level),
+    onChordRejected: () => flash(t('chordRejected'), 'warn'),
     onPedal: (ok) => flash(ok ? t('pedalOk') : t('pedalMissed'), ok ? 'ok' : 'warn'),
     onDynamics: (d) => {
       if (d > 22) flash(t('dynSofter'), 'warn');
@@ -185,6 +186,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         }
       } else if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
       else if (e.type === 'pedal') engine.pedal(e.down, age);
+      else if (e.type === 'noteoff') engine.noteOff(e.pitch);
     });
     return () => { cancelAnimationFrame(raf); off(); taps.cancel(); silenceAll(); setSongPlaying(false); };
   }, [engine]);
