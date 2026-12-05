@@ -3,6 +3,9 @@ import { barAt, type Hand, type Song, type SongNote } from '../songs/types';
 export type Mode = 'wait' | 'rhythm' | 'listen';
 export type HandSel = 'both' | 'L' | 'R';
 
+/** Pedal changes this close after a note (song seconds) go with it in Wait mode. */
+const PEDAL_CATCH = 0.2;
+
 /** A wrong key this soon after a chord was accepted counts as part of it. */
 const CHORD_UNDO_MS = 80;
 
@@ -432,6 +435,15 @@ export class PracticeEngine {
     this.lastBeat = Math.max(this.lastBeat, upTo);
   }
 
+  /** Send the app's pedal changes up to song time `upTo` now. */
+  private flushAutoPedal(upTo: number) {
+    if (this.pedalChecked || !this.opts.pedalAuto) return;
+    const ped = this.song.pedal;
+    while (this.autoPedalIdx < ped.length && ped[this.autoPedalIdx].time <= upTo) {
+      this.events.onAutoPedal?.(ped[this.autoPedalIdx++].down);
+    }
+  }
+
   private tickPedal(upTo: number) {
     const ped = this.song.pedal;
     if (!this.pedalChecked) {
@@ -567,6 +579,9 @@ export class PracticeEngine {
           this.pressed.clear();
           this.waiting = false;
           this.rewindTo = null;
+          // The app's pedal follows your note right away (lift and press
+          // again), so a bass you play early and let go is still held.
+          this.flushAutoPedal(s.time + PEDAL_CATCH * this.opts.speed);
           this.playAuto(Math.max(this.time, s.time));
         }
         this.events.onChange?.();

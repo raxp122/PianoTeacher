@@ -23,7 +23,7 @@ import { parseSightId } from '../songs/sight';
 import { MicHeard } from './MicHeard';
 import { fitHands, type FitResult } from '../songs/handFit';
 import { KEY_PLAY_PAUSE, KEY_RESTART, TapCounter } from '../input/gestures';
-import { launchStep, usePathNext } from './pathFlow';
+import { launchStep, usePathCurrent, usePathNext } from './pathFlow';
 import { useImportedSongs } from '../state/library';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techId } from '../songs/technique';
@@ -256,6 +256,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   // "Next": the following guided-path step when the song was opened from the
   // path, otherwise a new melody / the next key / the next song in the library.
   const pathNext = usePathNext();
+  const pathCur = usePathCurrent();
   const imported = useImportedSongs();
   const nextTarget = useMemo((): (() => void) | null => {
     const goR = (r: string) => { location.hash = `#/${r}`; };
@@ -266,6 +267,8 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         if (location.hash === before) { engine.setOptions(practicePrefs.get()); restart(); }
       };
     }
+    // Inside the guided path you move on only once the step is done.
+    if (pathCur && !pathCur.done) return null;
     const sp = parseSightId(song.id);
     if (sp) return () => openNewSight(goR, { level: sp.level, hands: sp.hands, bars: sp.bars, bpm: sp.bpm });
     const tp = parseTechId(song.id);
@@ -276,7 +279,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
     const nextId = ids[(i + 1) % ids.length];
     return () => goR(`play/${encodeURIComponent(nextId)}`);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathNext, imported, song.id, stored]);
+  }, [pathNext, pathCur?.done, imported, song.id, stored]);
   const goNext = () => { setSummary(null); silenceAll(); nextTarget?.(); };
 
   const restart = () => { setSummary(null); silenceAll(); engine.restart(); rerender(); };
@@ -460,6 +463,13 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               )}
               {worstBars.length > 0 && (
                 <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
+              )}
+              {pathCur && pathCur.step.kind === 'song' && pathCur.step.songId === song.id && (
+                <p className="small" style={{ color: pathCur.done ? 'var(--ok)' : undefined }}>
+                  {pathCur.done
+                    ? `✓ ${t('pathStepDone')}`
+                    : <>{t('pathStepRuns').replace('{n}', String(pathCur.count)).replace('{reps}', String(pathCur.reps))} · {t('pathStepNeed').replace('{acc}', String(Math.round(pathCur.step.minAcc * 100)))}{pathCur.step.minSpeed ? ` · ${t('speed')} ≥ ${Math.round(pathCur.step.minSpeed * 100)}%` : ''}</>}
+                </p>
               )}
               {s.pianoCommands && <p className="small muted">{t('summaryTapHint')}</p>}
               <div className="modal-actions">

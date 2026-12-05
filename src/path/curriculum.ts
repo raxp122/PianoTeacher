@@ -3,7 +3,7 @@ import type { DoneEvent } from './events';
 type T = { it: string; en: string };
 
 export type Step =
-  | { id: string; kind: 'song'; songId: string; hands: 'both' | 'L' | 'R'; mode: 'wait' | 'rhythm'; minSpeed?: number; minAcc: number; pedal?: number }
+  | { id: string; kind: 'song'; songId: string; hands: 'both' | 'L' | 'R'; mode: 'wait' | 'rhythm'; minSpeed?: number; minAcc: number; pedal?: number; speed?: number; reps?: number }
   | { id: string; kind: 'reading'; clefMode: 'treble' | 'bass' | 'both'; ledger: number; accidentals: boolean; anyOctave: boolean; minAcc: number }
   | { id: string; kind: 'theory'; what: 'intervals' | 'chords'; mode: 'recognize' | 'play' | 'ear'; all: boolean; inversions: boolean; minAcc: number }
   | { id: string; kind: 'keys'; all: boolean; minor: boolean; minAcc: number }
@@ -13,8 +13,12 @@ export type Step =
 export interface Lesson { id: string; title: T; text: T; steps: Step[] }
 export interface Unit { id: string; title: T; lessons: Lesson[] }
 
-const song = (id: string, songId: string, hands: 'both' | 'L' | 'R', mode: 'wait' | 'rhythm', minAcc: number, extra: { minSpeed?: number; pedal?: number } = {}): Step =>
-  ({ id, kind: 'song', songId, hands, mode, minAcc, ...extra });
+/** Song steps must be passed `reps` times (default 2); `speed` is where they start. */
+const song = (id: string, songId: string, hands: 'both' | 'L' | 'R', mode: 'wait' | 'rhythm', minAcc: number, extra: { minSpeed?: number; pedal?: number; speed?: number; reps?: number } = {}): Step =>
+  ({ id, kind: 'song', songId, hands, mode, minAcc, reps: 2, ...extra });
+
+/** How many successful runs a step needs. */
+export const stepReps = (s: Step) => (s.kind === 'song' ? s.reps ?? 2 : 1);
 const reading = (id: string, clefMode: 'treble' | 'bass' | 'both', ledger: number, anyOctave: boolean, minAcc: number, accidentals = false): Step =>
   ({ id, kind: 'reading', clefMode, ledger, accidentals, anyOctave, minAcc });
 const theory = (id: string, what: 'intervals' | 'chords', mode: 'recognize' | 'play' | 'ear', minAcc: number, all = false, inversions = false): Step =>
@@ -29,10 +33,37 @@ export const CURRICULUM: Unit[] = [
         id: 'l1',
         title: { it: 'Le cinque dita in Do', en: 'Five fingers in C' },
         text: {
-          it: 'Il Do è il tasto bianco subito a sinistra del gruppo di due tasti neri. Appoggia il pollice destro sul Do centrale e un dito per tasto fino al Sol: 1 2 3 4 5. La mano sinistra fa lo stesso un\'ottava sotto, partendo dal mignolo.',
-          en: 'C is the white key just left of each group of two black keys. Put your right thumb on middle C and one finger per key up to G: 1 2 3 4 5. The left hand does the same an octave lower, starting with the little finger.',
+          it: 'Il Do è il tasto bianco subito a sinistra del gruppo di due tasti neri. Appoggia il pollice destro sul Do centrale e un dito per tasto fino al Sol: 1 2 3 4 5. La mano sinistra fa lo stesso un\'ottava sotto, partendo dal mignolo. Una mano alla volta, piano: la velocità non conta.',
+          en: 'C is the white key just left of each group of two black keys. Put your right thumb on middle C and one finger per key up to G: 1 2 3 4 5. The left hand does the same an octave lower, starting with the little finger. One hand at a time, slowly: speed does not matter.',
         },
-        steps: [song('l1a', 'ex-five-finger-c', 'R', 'wait', 0.8), song('l1b', 'ex-five-finger-c', 'L', 'wait', 0.8), song('l1c', 'ex-five-finger-c', 'both', 'wait', 0.8)],
+        steps: [song('l1a', 'ex-five-finger-c', 'R', 'wait', 0.8, { speed: 0.6, reps: 3 }), song('l1b', 'ex-five-finger-c', 'L', 'wait', 0.8, { speed: 0.6, reps: 3 })],
+      },
+      {
+        id: 'l1t',
+        title: { it: 'Mani a turno', en: 'Taking turns' },
+        text: {
+          it: 'Prima di suonare con due mani insieme, abituati a passare da una all\'altra: qui una mano suona mentre l\'altra riposa sui tasti, pronta.',
+          en: 'Before playing with both hands together, get used to switching: here one hand plays while the other rests on the keys, ready.',
+        },
+        steps: [song('l1ta', 'ex-hands-turns', 'both', 'wait', 0.8, { speed: 0.7, reps: 3 })],
+      },
+      {
+        id: 'l1m',
+        title: { it: 'Le mani allo specchio', en: 'Mirror hands' },
+        text: {
+          it: 'Il primo vero "insieme": entrambi i pollici sul Do e le mani si allontanano e si riavvicinano. Le due mani usano sempre lo stesso numero di dito, è il modo più naturale per iniziare.',
+          en: 'The first real "together": both thumbs on C, the hands move apart and back. Both hands always use the same finger number: the most natural way to start.',
+        },
+        steps: [song('l1ma', 'ex-mirror', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 })],
+      },
+      {
+        id: 'l1s',
+        title: { it: 'Insieme, nella stessa direzione', en: 'Together, same direction' },
+        text: {
+          it: 'Ora le mani vanno nella stessa direzione, ma con dita diverse (la destra sale con 1 2 3, la sinistra con 5 4 3): è più difficile, per questo si parte con note lunghe e lentamente.',
+          en: 'Now the hands move the same way but with different fingers (right goes up with 1 2 3, left with 5 4 3): it is harder, so we start with long notes, slowly.',
+        },
+        steps: [song('l1sa', 'ex-together-steps', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 }), song('l1c', 'ex-five-finger-c', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 })],
       },
       {
         id: 'l2',
@@ -44,13 +75,40 @@ export const CURRICULUM: Unit[] = [
         steps: [reading('l2a', 'treble', 0, true, 0.7), reading('l2b', 'treble', 0, true, 0.85)],
       },
       {
+        id: 'l3h',
+        title: { it: 'Nota lunga e melodia', en: 'Hold and play' },
+        text: {
+          it: 'La sinistra suona una nota e la tiene per tutta la battuta, mentre la destra fa la melodia. Concentrati sulla destra: la sinistra cambia solo all\'inizio della battuta.',
+          en: 'The left hand plays one note and holds it for the whole bar while the right plays the melody. Focus on the right: the left only changes at the start of the bar.',
+        },
+        steps: [song('l3ha', 'ex-hold-and-play', 'R', 'wait', 0.85, { speed: 0.7 }), song('l3hb', 'ex-hold-and-play', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 })],
+      },
+      {
         id: 'l3',
         title: { it: 'La prima melodia', en: 'The first melody' },
         text: {
           it: 'L\'Inno alla gioia usa solo cinque note: la mano non deve mai spostarsi. Prima la destra da sola, poi la sinistra (note lunghe), infine insieme. In modalità Attesa il brano aspetta te.',
           en: 'Ode to Joy uses only five notes: your hand never has to move. First the right hand alone, then the left (long notes), then together. In Wait mode the song waits for you.',
         },
-        steps: [song('l3a', 'ode-to-joy', 'R', 'wait', 0.8), song('l3b', 'ode-to-joy', 'L', 'wait', 0.8), song('l3c', 'ode-to-joy', 'both', 'wait', 0.8)],
+        steps: [song('l3a', 'ode-to-joy', 'R', 'wait', 0.85, { speed: 0.7 }), song('l3b', 'ode-to-joy', 'L', 'wait', 0.85, { speed: 0.7 }), song('l3c', 'ode-to-joy', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 })],
+      },
+      {
+        id: 'l3t',
+        title: { it: 'Twinkle facile', en: 'Easy Twinkle' },
+        text: {
+          it: 'La melodia di Twinkle con una sola nota lunga alla sinistra per battuta. Quando riesci bene, alza un po\' la velocità.',
+          en: 'The Twinkle melody with just one long left-hand note per bar. Once it goes well, raise the speed a little.',
+        },
+        steps: [song('l3ta', 'twinkle-easy', 'R', 'wait', 0.85, { speed: 0.7 }), song('l3tb', 'twinkle-easy', 'both', 'wait', 0.8, { speed: 0.6, reps: 3 }), song('l3tc', 'twinkle-easy', 'both', 'wait', 0.85, { minSpeed: 0.8 })],
+      },
+      {
+        id: 'l4w',
+        title: { it: 'Twinkle a due mani', en: 'Twinkle with both hands' },
+        text: {
+          it: 'Ora la sinistra cambia nota a metà battuta. Studiala prima da sola finché è sicura, poi insieme molto lentamente.',
+          en: 'Now the left hand changes note halfway through the bar. Learn it alone until it feels safe, then together very slowly.',
+        },
+        steps: [song('l4d', 'twinkle', 'L', 'wait', 0.85, { speed: 0.6 }), song('l4b', 'twinkle', 'both', 'wait', 0.85, { speed: 0.5, reps: 3 }), song('l4f', 'twinkle', 'both', 'wait', 0.85, { minSpeed: 0.8 })],
       },
       {
         id: 'l4',
@@ -59,7 +117,7 @@ export const CURRICULUM: Unit[] = [
           it: 'In modalità Ritmo il brano non si ferma: conta anche quando suoni. Accendi il metronomo e ascolta il conteggio prima di partire. Va bene iniziare lenti.',
           en: 'In Rhythm mode the song does not stop: when you play matters too. Turn on the metronome and listen to the count-in. Starting slow is fine.',
         },
-        steps: [song('l4a', 'twinkle', 'R', 'rhythm', 0.75), song('l4b', 'twinkle', 'both', 'wait', 0.85), song('l4c', 'twinkle', 'both', 'rhythm', 0.75)],
+        steps: [song('l4e', 'twinkle-easy', 'R', 'rhythm', 0.75, { speed: 0.6 }), song('l4a', 'twinkle', 'R', 'rhythm', 0.75, { speed: 0.6 }), song('l4c', 'twinkle', 'both', 'rhythm', 0.75, { speed: 0.6, reps: 3 })],
       },
     ],
   },

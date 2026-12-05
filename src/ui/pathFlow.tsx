@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { allSteps, type Step } from '../path/curriculum';
+import { allSteps, stepReps, type Step } from '../path/curriculum';
 import { pathProgress } from '../path/progress';
 import { practicePrefs } from '../state/practice';
 import { keysStore } from './KeysPage';
@@ -25,15 +25,30 @@ function setCurrent(id: string | null) {
 
 export const endPathFlow = () => setCurrent(null);
 
-/** The step after the current one that still has to be done (wrapping to earlier ones). */
+/** The step being practised from the path, if any. */
+export function currentPathStep(): Step | null {
+  return current ? allSteps().find((s) => s.id === current) ?? null : null;
+}
+
+/**
+ * The next step to do, but only once the current one is done: the path
+ * doesn't move on until the goal is reached (as many times as required).
+ */
 export function nextPathStep(): Step | null {
-  if (!current) return null;
-  const steps = allSteps();
-  const i = steps.findIndex((s) => s.id === current);
-  if (i < 0) return null;
+  const cur = currentPathStep();
+  if (!cur) return null;
   const done = pathProgress.get().done;
-  const order = [...steps.slice(i + 1), ...steps.slice(0, i)];
-  return order.find((s) => !done[s.id]) ?? null;
+  if (!done[cur.id]) return null;
+  return allSteps().find((s) => !done[s.id]) ?? null;
+}
+
+/** Current path step and its progress (re-renders when it changes). */
+export function usePathCurrent(): { step: Step; count: number; reps: number; done: boolean } | null {
+  useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current);
+  const { done, count } = pathProgress.use();
+  const step = currentPathStep();
+  if (!step) return null;
+  return { step, count: count?.[step.id] ?? 0, reps: stepReps(step), done: !!done[step.id] };
 }
 
 /** Next path step while the flow is active (re-renders when it changes). */
@@ -53,7 +68,7 @@ export function launchStep(step: Step, go: (r: string) => void) {
       mode: step.mode,
       autoTempo: false,
       pedalCheck: step.pedal !== undefined,
-      speed: step.minSpeed ? Math.max(step.minSpeed, cur.speed) : cur.speed,
+      speed: step.minSpeed ? Math.max(step.minSpeed, step.speed ?? cur.speed) : step.speed ?? cur.speed,
     });
     go(`play/${encodeURIComponent(step.songId)}`);
   } else if (step.kind === 'reading') {
