@@ -63,6 +63,7 @@ const dict = {
   yourSongs: { it: 'I tuoi brani', en: 'Your songs' },
   importMidi: { it: 'Carica MIDI o MusicXML', en: 'Load MIDI or MusicXML' },
   dropHint: { it: 'Trascina qui un file .mid, .musicxml o .mxl (export di MuseScore) oppure clicca per sceglierlo', en: 'Drop a .mid, .musicxml or .mxl file (MuseScore export) here, or click to choose one' },
+  importDuplicate: { it: 'Già nella libreria, non aggiunto di nuovo: {titles}', en: 'Already in the library, not added again: {titles}' },
   importError: { it: 'File non valido: non sembra un MIDI o una partitura MusicXML.', en: 'Invalid file: not a MIDI or MusicXML score.' },
   noImported: { it: 'Nessun brano ancora: carica qui sopra un file MIDI o MusicXML, oppure creane uno.', en: 'No songs yet: load a MIDI or MusicXML file above, or create one.' },
   delete: { it: 'Elimina', en: 'Delete' },
