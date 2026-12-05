@@ -21,6 +21,7 @@ import { Stage } from './Stage';
 import { openNewSight, sightPrefs } from './SightPage';
 import { parseSightId } from '../songs/sight';
 import { MicHeard } from './MicHeard';
+import { KEY_PLAY_PAUSE, KEY_RESTART, TapCounter } from '../input/gestures';
 import { launchStep, usePathNext } from './pathFlow';
 import { useImportedSongs } from '../state/library';
 import { builtinSongs } from '../songs/library';
@@ -66,6 +67,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
   const s = settings.use();
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const [summary, setSummary] = useState<RunSummary | null>(null);
+  const actions = useRef({ toggle: () => {}, restart: () => {}, next: () => {}, summaryOpen: false });
   const [lastErrors, setLastErrors] = useState<Record<number, number>>({});
   const [showOpts, setShowOpts] = useState(false);
   const [showTracks, setShowTracks] = useState(false);
@@ -151,7 +153,23 @@ function PlayerInner({ song, stored, back, onReimport }: {
       if (engine.playing && acc > 0.2) { acc = 0; rerender(); }
     };
     raf = requestAnimationFrame(loop);
+    // Commands from the piano: top C = play/pause, bottom A twice = restart,
+    // and on the end-of-song summary: any key twice = again, three times = next.
+    const has = (pitch: number) => engine.song.notes.some((n) => n.pitch === pitch);
+    const cmdPlay = !has(KEY_PLAY_PAUSE);
+    const cmdRestart = !has(KEY_RESTART);
+    const taps = new TapCounter((pitch, count) => {
+      const a = actions.current;
+      if (pitch === KEY_RESTART && cmdRestart) { if (count >= 2) a.restart(); return; }
+      if (!a.summaryOpen) return;
+      if (count === 2) a.restart();
+      else if (count >= 3) a.next();
+    });
     const off = inputBus.subscribe((e) => {
+      if (e.type === 'noteon' && e.source !== 'pointer' && settings.get().pianoCommands) {
+        if (e.pitch === KEY_PLAY_PAUSE && cmdPlay) { actions.current.toggle(); return; }
+        if ((e.pitch === KEY_RESTART && cmdRestart) || actions.current.summaryOpen) { taps.tap(e.pitch); return; }
+      }
       const age = Math.max(0, performance.now() - e.time + settings.get().inputLatencyMs);
       // Velocity is only meaningful from a real MIDI keyboard.
       if (e.type === 'noteon' && !engine.playing) {
@@ -162,7 +180,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
       } else if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
       else if (e.type === 'pedal') engine.pedal(e.down, age);
     });
-    return () => { cancelAnimationFrame(raf); off(); silenceAll(); setSongPlaying(false); };
+    return () => { cancelAnimationFrame(raf); off(); taps.cancel(); silenceAll(); setSongPlaying(false); };
   }, [engine]);
 
   // Computer keyboard: centre its 1½ octaves on the song, and let each key
@@ -254,6 +272,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
   const goNext = () => { setSummary(null); silenceAll(); nextTarget?.(); };
 
   const restart = () => { setSummary(null); silenceAll(); engine.restart(); rerender(); };
+  actions.current = { toggle, restart, next: () => (nextTarget ? goNext() : restart()), summaryOpen: !!summary };
   const seekBar = (bar: number) => {
     const b = Math.max(0, Math.min(song.bars.length - 1, bar));
     silenceAll();
@@ -420,6 +439,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
               {worstBars.length > 0 && (
                 <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
               )}
+              {s.pianoCommands && <p className="small muted">{t('summaryTapHint')}</p>}
               <div className="modal-actions">
                 {worstBars.length > 0 && (
                   <button className="btn" onClick={() => {

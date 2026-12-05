@@ -32,6 +32,8 @@ export interface Settings {
   suggestFingering: boolean;
   /** Measured input latency (ms) subtracted from every note/pedal timing. */
   inputLatencyMs: number;
+  /** Control the player from the piano (top C, bottom A, multi-taps). */
+  pianoCommands: boolean;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -48,6 +50,7 @@ export const settings = createStore<Settings>('pt.settings', {
   micSensitivity: 1,
   micLatencyMs: 20,
   inputLatencyMs: 0,
+  pianoCommands: true,
   keepAwake: true,
   keyboardFollow: true,
   computerKeyLabels: 'auto',
