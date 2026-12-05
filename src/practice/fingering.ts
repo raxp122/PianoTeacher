@@ -18,6 +18,9 @@ const COMFORT: Record<string, [number, number]> = {
   '4-5': [1, 3],
 };
 
+/** Cost per finger of landing a leap on the "wrong" side of the hand. */
+const LEAP_SIDE = 0.6;
+
 const isBlack = (p: number) => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
 
 function outside(x: number, [lo, hi]: [number, number]) {
@@ -101,8 +104,20 @@ export function fingerHand(notes: { pitch: number; time: number }[], hand: Hand)
         const ca = cands[i - 1][k];
         // Between two chords the whole hand repositions: same finger moving is normal.
         const same = a.pitches.length > 1 && b.pitches.length > 1 ? 1 : 10;
-        const lo = pairCost(b.pitches[0] - a.pitches[0], ca.fingers[0], cb.fingers[0], same);
-        const hi = pairCost(b.pitches[b.pitches.length - 1] - a.pitches[a.pitches.length - 1], ca.fingers[ca.fingers.length - 1], cb.fingers[cb.fingers.length - 1], same);
+        const dLo = b.pitches[0] - a.pitches[0];
+        const dHi = b.pitches[b.pitches.length - 1] - a.pitches[a.pitches.length - 1];
+        const fLo = cb.fingers[0];
+        const fHi = cb.fingers[cb.fingers.length - 1];
+        // On a leap the hand lands in a new position: arriving from above, the
+        // lowest note goes to the thumb side; arriving from below, the highest
+        // note to the little-finger side (LH mirrored: bass with 5, chord above
+        // ending on the thumb).
+        // The note you leap away from follows the same logic (leaving upwards
+        // from the thumb side, downwards from the little-finger side).
+        const pLo = ca.fingers[0];
+        const pHi = ca.fingers[ca.fingers.length - 1];
+        const lo = pairCost(dLo, pLo, fLo, same) + (dLo < -12 ? (fLo - 1 + 5 - pHi) * LEAP_SIDE : 0);
+        const hi = pairCost(dHi, pHi, fHi, same) + (dHi > 12 ? (5 - fHi + pLo - 1) * LEAP_SIDE : 0);
         const cost = best[i - 1][k] + (lo + hi) / 2 + cb.cost;
         if (cost < best[i][j]) { best[i][j] = cost; back[i][j] = k; }
       }
