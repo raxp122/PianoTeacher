@@ -84,7 +84,8 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
             <div className="song-meta">
               <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
               {best(s.id)}
-              <span className="spacer" />
+            </div>
+            <div className="song-actions">
               <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); edit(s.id); }}>{t('edit')}</button>
               <button className="btn ghost small" onClick={(e) => {
                 e.stopPropagation();
