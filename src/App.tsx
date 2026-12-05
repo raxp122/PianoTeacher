@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { endPathFlow } from './ui/pathFlow';
 import { synth } from './audio/synth';
 import { useT } from './i18n';
 import { inputBus } from './input/bus';
@@ -133,7 +134,7 @@ export function App() {
         <div className="brand"><div className="brand-dot" /><span>PianoTeacher</span></div>
         <nav className="nav">
           {tabs.map(([r, label]) => (
-            <button key={r} aria-current={route === r || (r === 'library' && (route.startsWith('play/') || route.startsWith('editor/'))) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => go(r)}>{label}</button>
+            <button key={r} aria-current={route === r || (r === 'library' && (route.startsWith('play/') || route.startsWith('editor/'))) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => { endPathFlow(); go(r); }}>{label}</button>
           ))}
         </nav>
         <div className="spacer" />

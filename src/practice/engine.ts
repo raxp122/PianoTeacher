@@ -265,6 +265,34 @@ export class PracticeEngine {
     this.events.onChange?.();
   }
 
+  /**
+   * Start by playing: while stopped, pressing a note of the first step to play
+   * starts the song right there (no count-in) and counts that note.
+   * Returns true when the note started the song.
+   */
+  startOnNote(pitch: number, now: number, ageMs = 0, velocity?: number): boolean {
+    if (this.playing || this.opts.mode === 'listen') return false;
+    const atStart = this.finished || this.time <= this.loopStart() + 1e-6 || this.time >= this.loopEnd() - 1e-3;
+    const from = atStart ? this.loopStart() : this.time;
+    const first = this.steps.find((s) => s.time >= from - 1e-6 && s.time < this.loopEnd());
+    if (!first || !first.idx.some((i) => this.song.notes[i].pitch === pitch)) return false;
+    this.finished = false;
+    this.seek(from);
+    // In rhythm mode the note that starts the song is, by definition, on time.
+    this.time = first.time + (this.opts.mode === 'rhythm' ? (ageMs / 1000) * this.opts.speed : 0);
+    this.lastBeat = this.time - 1e-4;
+    if (atStart) {
+      this.stats = this.emptyStats();
+      this.runStart = performance.now();
+      if (!this.pedalChecked) this.events.onAutoPedal?.(this.expectedPedal(from));
+    }
+    // Sound whatever the app plays before/at this point (other hand at the same time).
+    this.playing = true;
+    this.noteOn(pitch, now, ageMs, velocity);
+    this.events.onChange?.();
+    return true;
+  }
+
   /** Lead-in in song seconds: one bar of clicks with count-in, else `leadIn`. */
   private leadInSong(): number {
     const ci = this.opts.countIn && this.opts.metronome !== 'off';

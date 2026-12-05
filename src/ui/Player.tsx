@@ -21,6 +21,10 @@ import { Stage } from './Stage';
 import { openNewSight, sightPrefs } from './SightPage';
 import { parseSightId } from '../songs/sight';
 import { MicHeard } from './MicHeard';
+import { launchStep, usePathNext } from './pathFlow';
+import { useImportedSongs } from '../state/library';
+import { builtinSongs } from '../songs/library';
+import { parseTechId, techId } from '../songs/technique';
 import { TrackEditor } from './TrackEditor';
 
 function displayTitle(title: string, lang: 'it' | 'en') {
@@ -150,7 +154,12 @@ function PlayerInner({ song, stored, back, onReimport }: {
     const off = inputBus.subscribe((e) => {
       const age = Math.max(0, performance.now() - e.time + settings.get().inputLatencyMs);
       // Velocity is only meaningful from a real MIDI keyboard.
-      if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
+      if (e.type === 'noteon' && !engine.playing) {
+        if (engine.startOnNote(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined)) {
+          setSummary(null);
+          setSongPlaying(true);
+        }
+      } else if (e.type === 'noteon') engine.noteOn(e.pitch, performance.now(), age, e.source === 'midi' ? e.velocity : undefined);
       else if (e.type === 'pedal') engine.pedal(e.down, age);
     });
     return () => { cancelAnimationFrame(raf); off(); silenceAll(); setSongPlaying(false); };
@@ -218,6 +227,32 @@ function PlayerInner({ song, stored, back, onReimport }: {
     else engine.start();
     rerender();
   };
+  // "Next": the following guided-path step when the song was opened from the
+  // path, otherwise a new melody / the next key / the next song in the library.
+  const pathNext = usePathNext();
+  const imported = useImportedSongs();
+  const nextTarget = useMemo((): (() => void) | null => {
+    const goR = (r: string) => { location.hash = `#/${r}`; };
+    if (pathNext) {
+      return () => {
+        const before = location.hash;
+        launchStep(pathNext, goR);
+        if (location.hash === before) { engine.setOptions(practicePrefs.get()); restart(); }
+      };
+    }
+    const sp = parseSightId(song.id);
+    if (sp) return () => openNewSight(goR, { level: sp.level, hands: sp.hands, bars: sp.bars, bpm: sp.bpm });
+    const tp = parseTechId(song.id);
+    if (tp) return () => goR(`play/${encodeURIComponent(techId({ ...tp, root: (tp.root + 7) % 12 }))}`);
+    const ids = stored ? (imported ?? []).map((x) => x.id) : builtinSongs().map((x) => x.id);
+    const i = ids.indexOf(song.id);
+    if (i < 0 || ids.length < 2) return null;
+    const nextId = ids[(i + 1) % ids.length];
+    return () => goR(`play/${encodeURIComponent(nextId)}`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathNext, imported, song.id, stored]);
+  const goNext = () => { setSummary(null); silenceAll(); nextTarget?.(); };
+
   const restart = () => { setSummary(null); silenceAll(); engine.restart(); rerender(); };
   const seekBar = (bar: number) => {
     const b = Math.max(0, Math.min(song.bars.length - 1, bar));
@@ -359,7 +394,7 @@ function PlayerInner({ song, stored, back, onReimport }: {
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
         {statusText && <div className="status"><span className={`chip ${feedback?.tone === 'warn' ? 'warn' : 'on'}`}><span className="dot" />{statusText}</span></div>}
         {!statusText && !engine.playing && !summary && (
-          <div className="status"><span className="chip">{o.mode === 'wait' ? t('modeWaitHelp') : o.mode === 'rhythm' ? t('modeRhythmHelp') : t('modeListenHelp')}</span></div>
+          <div className="status"><span className="chip">{o.mode === 'listen' ? t('modeListenHelp') : t('startByPlaying')}</span></div>
         )}
         <Stage range={range} scene={s.playerView === 'sheet' ? sheet : scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={s.playerView === 'sheet' ? 0.22 : 0.28} />
         {FEATURES.mic && <MicHeard />}
@@ -395,7 +430,8 @@ function PlayerInner({ song, stored, back, onReimport }: {
                   }}>{t('practiceThese')}</button>
                 )}
                 <button className="btn" onClick={() => setSummary(null)}>{t('close')}</button>
-                <button className="btn primary" onClick={restart}>{t('again')}</button>
+                <button className={`btn ${nextTarget ? '' : 'primary'}`} onClick={restart}>{t('again')}</button>
+                {nextTarget && <button className="btn primary" onClick={goNext} title={pathNext ? t('nextPathHint') : undefined}>{t('next')} ▶</button>}
               </div>
             </div>
           </div>

@@ -14,6 +14,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 ### Percorso guidato
 - 18 lezioni in 5 unità, da principiante in su: ognuna ha una breve spiegazione e alcuni passi (un brano con mani, modalità e obiettivo, oppure un esercizio).
 - **Inizia** apre l'attività già configurata; i passi si spuntano da soli quando raggiungi l'obiettivo.
+- A fine attività **Prossimo** apre il passo successivo ancora da fare.
 
 ### Brani
 - Libreria inclusa di brani di pubblico dominio ed esercizi (Inno alla gioia, Minuetto in Sol, Per Elisa, Preludio in Do di Bach, scale, pedale legato…).
@@ -22,6 +23,8 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 
 ### Allenamento
 - Note che cadono sulla tastiera, colorate per mano, con diteggiatura quando c'è, oppure **vista spartito**: doppio pentagramma che scorre sotto una linea di lettura.
+- **Parti suonando**: non serve premere Play, basta suonare la prima nota (o il primo accordo) evidenziata sulla tastiera.
+- A fine brano, oltre ad **Ancora**, c'è **Prossimo**: il brano successivo della libreria, la tonalità successiva nelle scale, una nuova melodia nella lettura a prima vista.
 - Modalità **Attesa** (il brano aspetta le note giuste, con scorrimento fluido senza scatti), **Ritmo** (punteggio sul tempo) e **Ascolta**.
 - **Mani separate**: l'altra mano la suona l'app o resta muta.
 - Accordi tutti insieme, con tolleranza regolabile, o una nota alla volta.

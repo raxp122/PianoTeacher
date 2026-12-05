@@ -4,45 +4,8 @@ import { CURRICULUM, type Lesson, type Step } from '../path/curriculum';
 import { lessonDone, nextLesson, pathProgress } from '../path/progress';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techTitle } from '../songs/technique';
-import { practicePrefs } from '../state/practice';
 import { settings } from '../state/settings';
-import { readingStore } from './ReadingTrainer';
-import { theoryStore } from './TheoryTrainer';
-import { keysStore } from './KeysPage';
-import { rhythmPrefs } from './RhythmTrainer';
-import { openNewSight, sightPrefs } from './SightPage';
-
-/** Open the activity of a step with its settings already applied. */
-function launch(step: Step, go: (r: string) => void) {
-  if (step.kind === 'song') {
-    const cur = practicePrefs.get();
-    practicePrefs.set({
-      hands: step.hands,
-      mode: step.mode,
-      autoTempo: false,
-      pedalCheck: step.pedal !== undefined,
-      speed: step.minSpeed ? Math.max(step.minSpeed, cur.speed) : cur.speed,
-    });
-    go(`play/${encodeURIComponent(step.songId)}`);
-  } else if (step.kind === 'reading') {
-    readingStore.set({ clefMode: step.clefMode, ledger: step.ledger, accidentals: step.accidentals, anyOctave: step.anyOctave });
-    go('exercises/reading');
-  } else if (step.kind === 'keys') {
-    keysStore.set({ tab: 'quiz', all: step.all, minor: step.minor });
-    go('exercises/keys');
-  } else if (step.kind === 'rhythm') {
-    rhythmPrefs.set({ level: step.level });
-    go('exercises/rhythm');
-  } else if (step.kind === 'sight') {
-    sightPrefs.set({ level: step.level, hands: step.hands });
-    openNewSight(go, { ...sightPrefs.get(), level: step.level, hands: step.hands });
-    practicePrefs.set({ mode: step.mode });
-  } else {
-    const cur = theoryStore.get();
-    theoryStore.set({ [step.what]: { ...cur[step.what], mode: step.mode, all: step.all, ...(step.what === 'chords' ? { inversions: step.inversions } : {}) } } as never);
-    go(step.mode === 'ear' ? `exercises/ear-${step.what}` : `exercises/${step.what}`);
-  }
-}
+import { launchStep } from './pathFlow';
 
 export function PathPage({ go }: { go: (r: string) => void }) {
   const t = useT();
@@ -99,7 +62,7 @@ export function PathPage({ go }: { go: (r: string) => void }) {
               <div key={s.id} className="step-row">
                 <span className={`step-check ${done[s.id] ? 'done' : ''}`}>{done[s.id] ? '✓' : ''}</span>
                 <span className="step-text">{describe(s)}</span>
-                <button className={`btn small ${done[s.id] ? '' : 'primary'}`} onClick={() => launch(s, go)}>{done[s.id] ? t('again') : t('pathStart')}</button>
+                <button className={`btn small ${done[s.id] ? '' : 'primary'}`} onClick={() => launchStep(s, go)}>{done[s.id] ? t('again') : t('pathStart')}</button>
               </div>
             ))}
           </div>
