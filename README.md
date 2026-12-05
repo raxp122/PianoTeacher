@@ -31,7 +31,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - Velocità dal 25% al 150% e **tempo adattivo** (sale quando suoni pulito, scende quando fai fatica).
 - **Loop** su una o più battute (trascina sulla barra in alto) e mappa degli errori per battuta.
 - **Metronomo** con battuta di conteggio iniziale.
-- **Allenamento del pedale**: quando premere e quando rilasciare, con punteggio. Se non lo alleni, il pedale lo fa l'app.
+- **Pedale: Auto / Tu / Spento** (opzioni del player). La barra a destra delle note mostra quando tenerlo giù, con una tacca dove va rilasciato e ripremuto. *Auto*: lo fa l'app (anche sul piano). *Tu*: lo fai tu, con indicazioni e punteggio, ma non ferma mai il brano. *Spento*: niente pedale.
 - **Dinamica**: avvisa se suonare più forte o più piano (serve il cavo).
 - **Diteggiatura suggerita** per le note che non ce l'hanno (1 = pollice … 5 = mignolo); quella della partitura resta intatta.
 - Riepilogo a fine brano, con le battute più difficili da ripassare.

@@ -70,22 +70,43 @@ export class FallingNotesScene implements Scene {
     });
 
     // Pedal lane (right edge). When practising the pedal it is wider and
-    // coloured by result: green = done right, red = missed.
+    // coloured by result: green = done right, red = missed. A notch between
+    // two segments means "lift and press again".
     const checking = e.pedalChecked;
-    const laneW = checking ? 10 : 6;
-    for (let i = 0; i < e.song.pedal.length; i++) {
+    const showLane = e.song.pedal.length > 0 && (checking || e.opts.pedalAuto || e.opts.mode === 'listen');
+    const laneW = checking ? 14 : 10;
+    const laneX = v.width - laneW - 4;
+    if (showLane) {
+      ctx.fillStyle = c.line;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(laneX + laneW / 2 - 0.5, 0, 1, H);
+      ctx.globalAlpha = 1;
+    }
+    for (let i = 0; showLane && i < e.song.pedal.length; i++) {
       const p = e.song.pedal[i];
       if (!p.down) continue;
       const end = e.song.pedal[i + 1]?.time ?? e.song.duration;
       if (end < t - 0.5 || p.time > top) continue;
       const y0 = yOf(p.time);
-      const y1 = yOf(end);
+      // Leave a visible gap before the next press (re-pedalling).
+      const y1 = Math.min(y0 - 2, yOf(end) + 4);
       const res = e.pedalResults[i];
-      ctx.fillStyle = !checking ? 'rgba(160,160,170,0.28)' : res === 1 ? c.ok : res === 2 ? c.bad : c.right;
-      ctx.globalAlpha = checking ? (res === 0 ? 0.7 : 0.5) : 1;
-      rr(ctx, v.width - laneW - 4, y1, laneW, y0 - y1, 4);
+      ctx.fillStyle = !checking ? c.right : res === 1 ? c.ok : res === 2 ? c.bad : c.right;
+      ctx.globalAlpha = !checking ? 0.35 : res === 0 ? 0.75 : 0.55;
+      rr(ctx, laneX, y1, laneW, y0 - y1, 4);
       ctx.fill();
+      // Press mark at the start of each segment.
+      ctx.globalAlpha = !checking ? 0.8 : 1;
+      ctx.fillRect(laneX - 3, y0 - 2, laneW + 6, 3);
       ctx.globalAlpha = 1;
+    }
+    if (showLane) {
+      ctx.save();
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = c.muted;
+      ctx.fillText('Ped.', laneX - 6, H - (checking ? 14 : 4));
+      ctx.restore();
     }
     if (checking) {
       // Live indicator: what the song wants vs what your foot does.
