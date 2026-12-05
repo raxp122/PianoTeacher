@@ -161,19 +161,26 @@ export class FallingNotesScene implements Scene {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (labels && w >= 13 && h >= 16 && (alpha > 0.5 || (active && e.opts.dynamics && res === R.Pending))) {
+      // Labels sit at the bottom of the visible part of the bar (where the
+      // note meets the keyboard), so they stay in view on long notes too.
+      const yb = Math.min(y0, H);
+      const vis = yb - Math.max(0, y0 - h);
+      const showName = labels && w >= 13 && vis >= 16 && (alpha > 0.5 || (active && e.opts.dynamics && res === R.Pending));
+      if (showName) {
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.font = `600 ${Math.min(12, w * 0.5)}px system-ui, sans-serif`;
-        ctx.fillText(noteName(n.pitch, naming, false), x + w / 2, y0 - 5);
-        if (n.finger && h >= 34) {
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.beginPath();
-          ctx.arc(x + w / 2, y0 - h + 11, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#fff';
-          ctx.font = `700 11px system-ui, sans-serif`;
-          ctx.fillText(String(n.finger), x + w / 2, y0 - h + 15);
-        }
+        ctx.fillText(noteName(n.pitch, naming, false), x + w / 2, yb - 5);
+      }
+      // Finger number just above the note name.
+      const fy = yb - (showName ? 27 : 11);
+      if (n.finger && w >= 13 && vis >= (showName ? 36 : 20) && alpha > 0.3) {
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.arc(x + w / 2, fy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 11px system-ui, sans-serif`;
+        ctx.fillText(String(n.finger), x + w / 2, fy + 4);
       }
     }
 
