@@ -33,6 +33,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Metronomo** con battuta di conteggio iniziale.
 - **Pedale: Auto / Tu / Spento** (opzioni del player). La barra a destra delle note mostra quando tenerlo giù, con una tacca dove va rilasciato e ripremuto. *Auto*: lo fa l'app (anche sul piano). *Tu*: lo fai tu, con indicazioni e punteggio, ma non ferma mai il brano. *Spento*: niente pedale.
 - **Dinamica**: avvisa se suonare più forte o più piano (serve il cavo).
+- **Adatta alle tue mani**: in *Impostazioni → La tua mano* misuri sul piano l'apertura pollice-mignolo di ogni mano. Se un brano chiede a una mano più di quanto arriva (succede spesso nei MIDI che mettono melodia e accompagnamento nella stessa traccia), le note in eccesso passano all'altra mano quando è libera; quello che resta impossibile viene segnalato con le battute.
 - **Diteggiatura suggerita** per le note che non ce l'hanno (1 = pollice … 5 = mignolo); quella della partitura resta intatta.
 - Riepilogo a fine brano, con le battute più difficili da ripassare.
 - **Comandi dal piano** (senza staccare le mani): Do più acuto (C8) = avvia/pausa, La più grave (A0) due volte = ricomincia; a fine brano un tasto qualsiasi 2 volte = Ancora, 3 volte = Prossimo. Si disattivano da soli se il brano usa quei tasti; interruttore in Impostazioni.

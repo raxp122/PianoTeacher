@@ -21,6 +21,7 @@ import { Stage } from './Stage';
 import { openNewSight, sightPrefs } from './SightPage';
 import { parseSightId } from '../songs/sight';
 import { MicHeard } from './MicHeard';
+import { fitHands, type FitResult } from '../songs/handFit';
 import { KEY_PLAY_PAUSE, KEY_RESTART, TapCounter } from '../input/gestures';
 import { launchStep, usePathNext } from './pathFlow';
 import { useImportedSongs } from '../state/library';
@@ -46,19 +47,24 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
     return () => { alive = false; };
   }, [songId, version]);
 
-  const { suggestFingering } = settings.use();
-  const shown = useMemo(() => (song && suggestFingering ? withSuggestedFingering(song) : song), [song, suggestFingering]);
+  const { suggestFingering, adaptHands, reachL, reachR } = settings.use();
+  const fit = useMemo(() => (song && adaptHands ? fitHands(song, { L: reachL, R: reachR }) : null), [song, adaptHands, reachL, reachR]);
+  const shown = useMemo(() => {
+    const base = fit?.song ?? song;
+    return base && suggestFingering ? withSuggestedFingering(base) : base;
+  }, [song, fit, suggestFingering]);
 
   if (song === undefined || shown === undefined) return <div className="container muted">{t('loading')}</div>;
   if (song === null) return <div className="container"><p>{t('notFound')}</p><button className="btn" onClick={back}>← {t('back')}</button></div>;
   return (
-    <PlayerInner key={`${song.id}:${version}:${suggestFingering}`} song={shown!} stored={stored} back={back}
+    <PlayerInner key={`${song.id}:${version}:${suggestFingering}:${fit?.moved ?? -1}:${fit?.tooWide.length ?? -1}`} song={shown!} fit={fit} stored={stored} back={back}
       onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }} />
   );
 }
 
-function PlayerInner({ song, stored, back, onReimport }: {
+function PlayerInner({ song, fit, stored, back, onReimport }: {
   song: Song;
+  fit: FitResult | null;
   stored?: StoredSong;
   back: () => void;
   onReimport: (o: StoredSong['options']) => Promise<void>;
@@ -381,6 +387,13 @@ function PlayerInner({ song, stored, back, onReimport }: {
               </Row>
               <Row label={t('dynamics')} help={t('dynamicsHelp')}>
                 <Switch checked={o.dynamics} onChange={(v) => set({ dynamics: v })} />
+              </Row>
+              <Row label={t('adaptHands')} help={
+                !s.adaptHands ? t('adaptHandsHelp')
+                  : fit && (fit.moved || fit.tooWide.length)
+                    ? <>{fit.moved > 0 && `${t('adaptMoved').replace('{n}', String(fit.moved))} `}{fit.tooWide.length > 0 && <b>{t('adaptTooWide').replace('{bars}', fit.tooWide.slice(0, 8).map((b) => b + 1).join(', ') + (fit.tooWide.length > 8 ? '…' : ''))}</b>}</>
+                    : t('adaptFits')}>
+                <Switch checked={s.adaptHands} onChange={(v) => settings.set({ adaptHands: v })} />
               </Row>
               <Row label={t('suggestFingering')} help={t('suggestFingeringHelp')}>
                 <Switch checked={s.suggestFingering} onChange={(v) => settings.set({ suggestFingering: v })} />
