@@ -1,4 +1,5 @@
 import { settings } from '../state/settings';
+import { PathNextButton } from './pathFlow';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
@@ -220,6 +221,7 @@ export function RhythmTrainer({ back }: { back: () => void }) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 10 }}>
           <button className="btn" onClick={listen} disabled={phase === 'count' || phase === 'play'}>🔊 {t('listenAgain')}</button>
           <button className="btn primary" onClick={go} disabled={phase === 'count' || phase === 'play'}>▶ {score ? t('rhythmRetry') : t('readingStartShort')}</button>
+            <PathNextButton label={t('next')} />
           <button className="btn" onClick={newRhythm} disabled={phase === 'count' || phase === 'play'}>↻ {t('rhythmNew')}</button>
         </div>
         <button className="tap-pad" onPointerDown={(e) => { e.preventDefault(); tap(); }}>{t('rhythmTap')}</button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PathNextButton } from './pathFlow';
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
 import { inputBus } from '../input/bus';
@@ -158,6 +159,7 @@ export function ReadingTrainer({ back }: { back: () => void }) {
             </div>
             <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
               <button className="btn primary" onClick={start}>▶ {done ? t('again') : t('readingStart')}</button>
+            <PathNextButton label={t('next')} />
             </div>
             {weakest.length > 0 && (
               <p className="small">

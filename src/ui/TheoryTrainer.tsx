@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PathNextButton } from './pathFlow';
 import { synth } from '../audio/synth';
 import { detectChord, chordLabel, intervalName } from '../core/chords';
 import { useT } from '../i18n';
@@ -237,6 +238,7 @@ export function TheoryTrainer({ kind, forceMode, back }: { kind: Kind; forceMode
             </div>
             <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
               <button className="btn primary" onClick={start}>▶ {done ? t('again') : `${t('readingStartShort')} (${SESSION})`}</button>
+            <PathNextButton label={t('next')} />
             </div>
             {weakest.length > 0 && (
               <p className="small">{t('readingWeakest')}: {weakest.map((c) => <span key={c.id} className="pill" style={{ marginRight: 6 }}>{cardName(c.id)}</span>)}</p>

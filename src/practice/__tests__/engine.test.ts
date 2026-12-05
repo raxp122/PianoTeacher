@@ -232,3 +232,35 @@ describe('dynamics', () => {
     expect(e.liveStats().dynamics).toBe(0);
   });
 });
+
+describe('start by playing', () => {
+  it('starts on the first note without count-in and counts it', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R' });
+    expect(e.startOnNote(62, now)).toBe(false); // not the first note
+    expect(e.playing).toBe(false);
+    expect(e.startOnNote(60, now)).toBe(true);
+    expect(e.playing).toBe(true);
+    expect(e.time).toBe(0);
+    expect(e.liveStats().hits).toBe(1);
+    run(e, 1.5);
+    expect(e.time).toBeCloseTo(1, 0); // reaches E4 and waits there
+  });
+
+  it('resumes from a paused position on the next note', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R' });
+    e.startOnNote(60, now);
+    run(e, 1.2);
+    e.noteOn(64, now);
+    e.pause();
+    expect(e.startOnNote(60, now)).toBe(false);
+    expect(e.startOnNote(67, now)).toBe(true);
+  });
+
+  it('does nothing in listen mode or while playing', () => {
+    const l = new PracticeEngine(song, { ...defaultOptions(), mode: 'listen', hands: 'R' });
+    expect(l.startOnNote(60, now)).toBe(false);
+    const e = new PracticeEngine(song, { ...defaultOptions(), hands: 'R' });
+    e.start();
+    expect(e.startOnNote(60, now)).toBe(false);
+  });
+});

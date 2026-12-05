@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { PathNextButton } from './pathFlow';
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
 import { techId } from '../songs/technique';
@@ -169,8 +170,9 @@ function Quiz({ naming }: { naming: 'solfege' | 'letter' }) {
             <Row label={t('keysAlsoMinor')}><Switch checked={st.minor} onChange={(v) => keysStore.set({ minor: v })} /></Row>
             <Row label={t('keysAlsoBass')}><Switch checked={st.bass} onChange={(v) => keysStore.set({ bass: v })} /></Row>
           </div>
-          <div style={{ margin: '14px 0' }}>
+          <div style={{ display: 'flex', gap: 8, margin: '14px 0' }}>
             <button className="btn primary" onClick={start}>▶ {count ? t('again') : `${t('readingStartShort')} (${SESSION})`}</button>
+            <PathNextButton label={t('next')} />
           </div>
         </>
       )}
