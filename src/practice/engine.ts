@@ -35,6 +35,8 @@ export interface PracticeOptions {
   countIn: boolean;
   /** Score the sustain pedal against the song's pedal marks. */
   pedalCheck: boolean;
+  /** When not practising the pedal: the app presses it for you (else no pedal). */
+  pedalAuto: boolean;
   /** Score how hard you play compared to the song (velocity). */
   dynamics: boolean;
 }
@@ -57,6 +59,7 @@ export const defaultOptions = (): PracticeOptions => ({
   metronome: 'off',
   countIn: true,
   pedalCheck: false,
+  pedalAuto: true,
   dynamics: false,
 });
 
@@ -259,7 +262,7 @@ export class PracticeEngine {
       this.stats = this.emptyStats();
       this.runStart = performance.now();
       // The pedal state the song starts with.
-      if (!this.pedalChecked) this.events.onAutoPedal?.(this.expectedPedal(from));
+      if (!this.pedalChecked && this.opts.pedalAuto) this.events.onAutoPedal?.(this.expectedPedal(from));
     }
     this.playing = true;
     this.events.onChange?.();
@@ -284,7 +287,7 @@ export class PracticeEngine {
     if (atStart) {
       this.stats = this.emptyStats();
       this.runStart = performance.now();
-      if (!this.pedalChecked) this.events.onAutoPedal?.(this.expectedPedal(from));
+      if (!this.pedalChecked && this.opts.pedalAuto) this.events.onAutoPedal?.(this.expectedPedal(from));
     }
     // Sound whatever the app plays before/at this point (other hand at the same time).
     this.playing = true;
@@ -422,7 +425,8 @@ export class PracticeEngine {
   private tickPedal(upTo: number) {
     const ped = this.song.pedal;
     if (!this.pedalChecked) {
-      // The app handles the pedal for you.
+      // The app handles the pedal for you (unless the pedal is off).
+      if (!this.opts.pedalAuto) { this.autoPedalIdx = firstAtOrAfter(ped, upTo); return; }
       const hold = this.opts.mode === 'wait' ? this.steps[this.stepIdx]?.time ?? Infinity : Infinity;
       while (this.autoPedalIdx < ped.length && ped[this.autoPedalIdx].time <= upTo && ped[this.autoPedalIdx].time < hold) {
         this.events.onAutoPedal?.(ped[this.autoPedalIdx++].down);

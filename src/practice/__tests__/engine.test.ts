@@ -196,6 +196,17 @@ describe('metronome', () => {
 describe('pedal', () => {
   const ped = buildSong({ id: 'p', title: 'p', level: 1, bpm: 60, time: [4, 4], pedal: 'bar', R: ['C4/w | C4/w'], L: ['C3/w | C3/w'] });
 
+  it('presses the pedal for you in Auto, never when Off', () => {
+    const auto: boolean[] = [];
+    const a = new PracticeEngine(ped, { ...defaultOptions(), mode: 'rhythm', speed: 1, leadIn: 0 }, { onAutoPedal: (d) => auto.push(d) });
+    a.start(); run(a, 5);
+    expect(auto.length).toBeGreaterThan(1);
+    const off: boolean[] = [];
+    const o = new PracticeEngine(ped, { ...defaultOptions(), mode: 'rhythm', speed: 1, leadIn: 0, pedalAuto: false }, { onAutoPedal: (d) => off.push(d) });
+    o.start(); run(o, 5);
+    expect(off).toEqual([]);
+  });
+
   it('scores pedal changes', () => {
     const onPedal = vi.fn();
     const e = new PracticeEngine(ped, { ...defaultOptions(), mode: 'rhythm', speed: 1, leadIn: 0, pedalCheck: true }, { onPedal });

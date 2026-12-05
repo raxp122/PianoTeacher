@@ -369,8 +369,15 @@ function PlayerInner({ song, stored, back, onReimport }: {
                   <Switch checked={o.countIn} onChange={(v) => set({ countIn: v })} />
                 </Row>
               )}
-              <Row label={t('pedalCheck')} help={song.pedal.length ? t('pedalTip') : t('pedalNone')}>
-                <Switch checked={o.pedalCheck && song.pedal.length > 0} onChange={(v) => set({ pedalCheck: v })} />
+              <Row label={t('pedal')} help={song.pedal.length ? t('pedalTip') : t('pedalNone')}>
+                <Seg value={!song.pedal.length || (!o.pedalCheck && !o.pedalAuto) ? 'off' : o.pedalCheck ? 'you' : 'auto'}
+                  onChange={(v) => {
+                    if (!song.pedal.length) return;
+                    set({ pedalCheck: v === 'you', pedalAuto: v !== 'off' });
+                    if (v !== 'auto') autoPedal(false);
+                    else if (engine.playing) autoPedal(engine.expectedPedal());
+                  }}
+                  options={[['auto', t('pedalAutoOpt')], ['you', t('pedalYouOpt')], ['off', t('pedalOffOpt')]]} />
               </Row>
               <Row label={t('dynamics')} help={t('dynamicsHelp')}>
                 <Switch checked={o.dynamics} onChange={(v) => set({ dynamics: v })} />
