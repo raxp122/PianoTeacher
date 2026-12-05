@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../i18n';
-import { CURRICULUM, type Lesson, type Step } from '../path/curriculum';
-import { lessonDone, nextLesson, pathProgress } from '../path/progress';
+import { CURRICULUM, stepReps, type Lesson, type Step } from '../path/curriculum';
+import { lessonDone, nextLesson, pathProgress, stepUnlocked } from '../path/progress';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techTitle } from '../songs/technique';
 import { settings } from '../state/settings';
@@ -10,7 +10,7 @@ import { launchStep } from './pathFlow';
 export function PathPage({ go }: { go: (r: string) => void }) {
   const t = useT();
   const { lang, naming } = settings.use();
-  const { done } = pathProgress.use();
+  const { done, count } = pathProgress.use();
   const next = nextLesson(done);
   const [openId, setOpenId] = useState<string | null>(next?.id ?? null);
   const total = CURRICULUM.reduce((a, u) => a + u.lessons.length, 0);
@@ -27,7 +27,7 @@ export function PathPage({ go }: { go: (r: string) => void }) {
   const describe = (s: Step) => {
     const pct = `≥ ${Math.round(s.minAcc * 100)}%`;
     if (s.kind === 'song') {
-      return `${songTitle(s.songId)} · ${handName(s.hands)} · ${s.mode === 'wait' ? t('modeWait') : t('modeRhythm')}${s.minSpeed ? ` · ${t('speed')} ≥ ${Math.round(s.minSpeed * 100)}%` : ''}${s.pedal !== undefined ? ` · ${t('pedal')}` : ''} · ${pct}`;
+      return `${songTitle(s.songId)} · ${handName(s.hands)} · ${s.mode === 'wait' ? t('modeWait') : t('modeRhythm')}${s.speed && !s.minSpeed ? ` · ${t('speed')} ${Math.round(s.speed * 100)}%` : ''}${s.minSpeed ? ` · ${t('speed')} ≥ ${Math.round(s.minSpeed * 100)}%` : ''}${s.pedal !== undefined ? ` · ${t('pedal')}` : ''} · ${pct}`;
     }
     if (s.kind === 'reading') {
       const clef = s.clefMode === 'treble' ? t('clefTreble') : s.clefMode === 'bass' ? t('clefBass') : t('clefBoth');
@@ -58,13 +58,20 @@ export function PathPage({ go }: { go: (r: string) => void }) {
         {open && (
           <div className="lesson-body">
             <p>{l.text[lang]}</p>
-            {l.steps.map((s) => (
-              <div key={s.id} className="step-row">
-                <span className={`step-check ${done[s.id] ? 'done' : ''}`}>{done[s.id] ? '✓' : ''}</span>
-                <span className="step-text">{describe(s)}</span>
-                <button className={`btn small ${done[s.id] ? '' : 'primary'}`} onClick={() => launchStep(s, go)}>{done[s.id] ? t('again') : t('pathStart')}</button>
-              </div>
-            ))}
+            {l.steps.map((s) => {
+              const open = done[s.id] || stepUnlocked(s, done);
+              const reps = stepReps(s);
+              return (
+                <div key={s.id} className="step-row" style={open ? undefined : { opacity: 0.55 }}>
+                  <span className={`step-check ${done[s.id] ? 'done' : ''}`}>{done[s.id] ? '✓' : open ? '' : '🔒'}</span>
+                  <span className="step-text">
+                    {describe(s)}
+                    {reps > 1 && !done[s.id] && <span className="muted"> · {t('pathStepRuns').replace('{n}', String(count?.[s.id] ?? 0)).replace('{reps}', String(reps))}</span>}
+                  </span>
+                  <button className={`btn small ${done[s.id] ? '' : 'primary'}`} disabled={!open} title={open ? undefined : t('pathLocked')} onClick={() => launchStep(s, go)}>{done[s.id] ? t('again') : t('pathStart')}</button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

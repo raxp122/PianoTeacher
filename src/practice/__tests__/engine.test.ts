@@ -197,6 +197,20 @@ describe('metronome', () => {
 describe('pedal', () => {
   const ped = buildSong({ id: 'p', title: 'p', level: 1, bpm: 60, time: [4, 4], pedal: 'bar', R: ['C4/w | C4/w'], L: ['C3/w | C3/w'] });
 
+  it('in Wait mode the auto pedal follows the note at once, even when played early', () => {
+    const got: [boolean, number][] = [];
+    const e = new PracticeEngine(ped, { ...defaultOptions(), mode: 'wait', speed: 1, hands: 'R', leadIn: 0 }, { onAutoPedal: (d) => got.push([d, Math.round(e.time * 100) / 100]) });
+    e.start();
+    run(e, 0.5);
+    e.noteOn(60, now); // bar 1
+    run(e, 3.7);       // just before bar 2 (t = 4)
+    got.length = 0;
+    e.noteOn(60, now); // bar 2's C played early
+    // up (end of bar 1) and down (bar 2) are sent immediately, not when the song reaches bar 2
+    expect(got.map((g) => g[0])).toEqual([false, true]);
+    expect(got[1][1]).toBeLessThan(4);
+  });
+
   it('presses the pedal for you in Auto, never when Off', () => {
     const auto: boolean[] = [];
     const a = new PracticeEngine(ped, { ...defaultOptions(), mode: 'rhythm', speed: 1, leadIn: 0 }, { onAutoPedal: (d) => auto.push(d) });

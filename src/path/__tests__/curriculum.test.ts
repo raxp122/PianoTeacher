@@ -37,12 +37,21 @@ describe('guided path', () => {
     expect(satisfies(st('l18c'), { kind: 'sight', level: 2, hands: 'R', mode: 'wait', accuracy: 0.9 })).toBe(false);
   });
 
-  it('ticks steps when activities are done and moves to the next lesson', () => {
+  it('counts repetitions, unlocks steps in order and moves to the next lesson', () => {
     expect(nextLesson(pathProgress.get().done)?.id).toBe('l1');
-    for (const hands of ['R', 'L', 'both'] as const) {
-      emitDone({ kind: 'song', songId: 'ex-five-finger-c', hands, mode: 'wait', speed: 0.8, accuracy: 0.9, pedal: null });
-    }
-    expect(Object.keys(pathProgress.get().done)).toEqual(['l1a', 'l1b', 'l1c']);
-    expect(nextLesson(pathProgress.get().done)?.id).toBe('l2');
+    const run = (hands: 'R' | 'L' | 'both', accuracy = 0.9) =>
+      emitDone({ kind: 'song', songId: 'ex-five-finger-c', hands, mode: 'wait', speed: 0.8, accuracy, pedal: null });
+    // Left hand first: locked until the right hand step is done.
+    run('L');
+    expect(pathProgress.get().count.l1b).toBeUndefined();
+    run('R', 0.5); // below the goal: doesn't count
+    expect(pathProgress.get().count.l1a).toBeUndefined();
+    run('R'); run('R');
+    expect(pathProgress.get().done.l1a).toBeUndefined();
+    run('R');
+    expect(pathProgress.get().done.l1a).toBeDefined();
+    run('L'); run('L'); run('L');
+    expect(Object.keys(pathProgress.get().done)).toEqual(['l1a', 'l1b']);
+    expect(nextLesson(pathProgress.get().done)?.id).toBe('l1t');
   });
 });

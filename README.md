@@ -12,7 +12,8 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 ## Funzioni
 
 ### Percorso guidato
-- 18 lezioni in 5 unità, da principiante in su: ognuna ha una breve spiegazione e alcuni passi (un brano con mani, modalità e obiettivo, oppure un esercizio).
+- 24 lezioni in 5 unità, da principiante in su, con un inizio molto graduale per le due mani (mani a turno, mani allo specchio, nota lunga e melodia, Twinkle facile). Ogni lezione ha una breve spiegazione e alcuni passi (un brano con mani, modalità, velocità di partenza e obiettivo, oppure un esercizio).
+- I passi si sbloccano in ordine e i brani vanno superati più volte (2-3) sopra la soglia prima di andare avanti.
 - **Inizia** apre l'attività già configurata; i passi si spuntano da soli quando raggiungi l'obiettivo.
 - A fine attività **Prossimo** apre il passo successivo ancora da fare.
 
