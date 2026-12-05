@@ -34,6 +34,11 @@ export interface Settings {
   inputLatencyMs: number;
   /** Control the player from the piano (top C, bottom A, multi-taps). */
   pianoCommands: boolean;
+  /** Widest comfortable stretch, thumb to little finger, in semitones. */
+  reachL: number;
+  reachR: number;
+  /** Move notes a hand can't reach to the other hand when it's free. */
+  adaptHands: boolean;
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -51,6 +56,9 @@ export const settings = createStore<Settings>('pt.settings', {
   micLatencyMs: 20,
   inputLatencyMs: 0,
   pianoCommands: true,
+  reachL: 13,
+  reachR: 13,
+  adaptHands: true,
   keepAwake: true,
   keyboardFollow: true,
   computerKeyLabels: 'auto',

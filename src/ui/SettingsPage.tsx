@@ -9,6 +9,7 @@ import { settings, type Accent } from '../state/settings';
 import { useMidi } from '../state/useMidi';
 import { BackupSection } from './BackupSection';
 import { LatencyCalibration } from './LatencyCalibration';
+import { HandReach } from './HandReach';
 import { Row, Seg, Switch } from './controls';
 
 const ACCENTS: [Accent, string][] = [
@@ -77,6 +78,8 @@ export function SettingsPage() {
       </div>
         </>
       )}
+
+      <HandReach />
 
       <h2>{t('sound')}</h2>
       <div className="card">
