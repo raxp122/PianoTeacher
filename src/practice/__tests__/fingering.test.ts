@@ -31,3 +31,25 @@ describe('automatic fingering', () => {
     expect(f[3]).toBe(f[4]);
   });
 });
+
+describe('leaps', () => {
+  it('LH bass + chord above: bass with 5, chord ending on the thumb', () => {
+    // G2 | B3 D4 F#4 | D2 | A3 C#4 F#4 (waltz accompaniment)
+    const notes = [
+      { pitch: 43, time: 0 }, { pitch: 59, time: 1 }, { pitch: 62, time: 1 }, { pitch: 66, time: 1 },
+      { pitch: 38, time: 3 }, { pitch: 57, time: 4 }, { pitch: 61, time: 4 }, { pitch: 66, time: 4 },
+    ];
+    const f = fingerHand(notes, 'L');
+    expect(f[0]).toBe(5);
+    expect(f[4]).toBe(5);
+    expect(f[3]).toBe(1);
+    expect(f[7]).toBe(1);
+    expect(f[1]).toBeGreaterThanOrEqual(4);
+  });
+
+  it('RH mirrored: chord below then high note leap lands on the little finger side', () => {
+    const notes = [{ pitch: 60, time: 0 }, { pitch: 64, time: 0 }, { pitch: 67, time: 0 }, { pitch: 84, time: 1 }];
+    const f = fingerHand(notes, 'R');
+    expect(f[3]).toBeGreaterThanOrEqual(4);
+  });
+});
