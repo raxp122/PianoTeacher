@@ -41,6 +41,9 @@ export function SettingsPage() {
           </button>
         </Row>
         <LatencyCalibration />
+        <Row label={t('pianoCommands')} help={t('pianoCommandsHelp')}>
+          <Switch checked={s.pianoCommands} onChange={(v) => set({ pianoCommands: v })} />
+        </Row>
       </div>
 
       {FEATURES.mic && (

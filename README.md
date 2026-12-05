@@ -35,6 +35,7 @@ Web app per imparare a suonare il pianoforte collegando il piano digitale con un
 - **Dinamica**: avvisa se suonare più forte o più piano (serve il cavo).
 - **Diteggiatura suggerita** per le note che non ce l'hanno (1 = pollice … 5 = mignolo); quella della partitura resta intatta.
 - Riepilogo a fine brano, con le battute più difficili da ripassare.
+- **Comandi dal piano** (senza staccare le mani): Do più acuto (C8) = avvia/pausa, La più grave (A0) due volte = ricomincia; a fine brano un tasto qualsiasi 2 volte = Ancora, 3 volte = Prossimo. Si disattivano da soli se il brano usa quei tasti; interruttore in Impostazioni.
 - Uscita MIDI: l'accompagnamento può suonare direttamente sul piano.
 - **Calibrazione della latenza** (Impostazioni → Dispositivi → Misura): suona un tasto su ogni clic e l'app compensa il ritardo di audio e cavo, così la modalità Ritmo e la lettura ritmica non ti danno in ritardo quando sei a tempo.
 
