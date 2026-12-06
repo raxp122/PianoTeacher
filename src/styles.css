@@ -211,6 +211,7 @@ input[type='range'] { accent-color: var(--accent); }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
 }
 .popover .row { padding: 10px 14px; flex-wrap: wrap; }
+.player .popover { max-height: min(70vh, 560px); overflow: auto; }
 
 .overlay { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 22px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.3); max-height: 90%; overflow: auto; }

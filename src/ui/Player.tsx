@@ -76,6 +76,8 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const actions = useRef({ toggle: () => {}, restart: () => {}, next: () => {}, summaryOpen: false });
   const [lastErrors, setLastErrors] = useState<Record<number, number>>({});
   const [showOpts, setShowOpts] = useState(false);
+  // Open the options panel towards the side with room (the button moves when the toolbar wraps).
+  const [optsLeft, setOptsLeft] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
@@ -369,9 +371,16 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         )}
         <button className="btn" onClick={() => { location.hash = `#/editor/${encodeURIComponent(song.id)}`; }} title={t('editorOpenHelp')}>✎ {t('edit')}</button>
         <div className="popover-wrap">
-          <button className="btn" onClick={() => setShowOpts((v) => !v)} aria-expanded={showOpts}>⚙ {t('options')}</button>
+          <button className="btn" onClick={(e) => {
+            // Right-aligned to the button when possible, always inside the window.
+            const r = e.currentTarget.getBoundingClientRect();
+            const w = Math.min(330, window.innerWidth - 24);
+            const x = Math.max(12, Math.min(r.right - w, window.innerWidth - 12 - w));
+            setOptsLeft(x - r.left);
+            setShowOpts((v) => !v);
+          }} aria-expanded={showOpts}>⚙ {t('options')}</button>
           {showOpts && (
-            <div className="popover">
+            <div className="popover" style={{ left: optsLeft, right: 'auto' }}>
               <Row label={t('metronome')}>
                 <Seg value={o.metronome} onChange={(v) => set({ metronome: v })} options={[['off', 'Off'], ['beat', t('metroBeat')], ['sub', t('metroSub')]]} />
               </Row>
