@@ -20,7 +20,13 @@ export interface StoredSong {
   musicxml?: string;
   /** Fingerprint of the original file, to spot the same file imported twice. */
   hash?: string;
+  /** Library section: being learned (default), learned (to review), saved for the future. */
+  shelf?: Shelf;
 }
+
+export type Shelf = 'learning' | 'learned' | 'future';
+export const SHELVES: Shelf[] = ['learning', 'learned', 'future'];
+export const shelfOf = (s: Pick<StoredSong, 'shelf'>): Shelf => s.shelf ?? 'learning';
 
 /** SHA-256 of the file's bytes (FNV-1a fallback where WebCrypto is missing). */
 export async function fingerprint(content: ArrayBuffer | string): Promise<string> {
@@ -93,7 +99,7 @@ export async function importMidiData(data: ArrayBuffer, title: string, id: strin
   return id;
 }
 
-export async function updateImported(id: string, patch: Partial<Pick<StoredSong, 'title' | 'options'>>) {
+export async function updateImported(id: string, patch: Partial<Pick<StoredSong, 'title' | 'options' | 'shelf'>>) {
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return;
   await dbPut('songs', { ...s, ...patch });

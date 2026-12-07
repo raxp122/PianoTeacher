@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { deleteImported, importMidiFile, useImportedSongs } from '../state/library';
+import { deleteImported, importMidiFile, SHELVES, shelfOf, updateImported, useImportedSongs, type Shelf, type StoredSong } from '../state/library';
 import { songStats } from '../state/practice';
 import { stars } from '../state/activity';
 import { Stars } from './Progress';
 import { RecordingsList } from './RecordingsList';
+
+const SHELF_KEY = { learning: 'shelfLearning', learned: 'shelfLearned', future: 'shelfFuture' } as const;
+const SHELF_SUB = { learning: 'shelfLearningSub', learned: 'shelfLearnedSub', future: 'shelfFutureSub' } as const;
 
 export function Library({ open, edit }: { open: (id: string) => void; edit: (id: string) => void }) {
   const t = useT();
@@ -14,6 +17,28 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const card = (s: StoredSong) => (
+    <div key={s.id} className="song-card" onClick={() => open(s.id)} role="button" tabIndex={0}>
+      <div className="song-title">{s.title}</div>
+      <div className="song-meta">
+        <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
+        {best(s.id)}
+      </div>
+      <div className="song-actions">
+        <select className="shelf-move small" value={shelfOf(s)} title={t('shelfMove')} aria-label={t('shelfMove')}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => void updateImported(s.id, { shelf: e.target.value as Shelf })}>
+          {SHELVES.map((sh) => <option key={sh} value={sh}>{t(SHELF_KEY[sh])}</option>)}
+        </select>
+        <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); edit(s.id); }}>{t('edit')}</button>
+        <button className="btn ghost small" onClick={(e) => {
+          e.stopPropagation();
+          if (confirm(t('confirmDelete'))) void deleteImported(s.id);
+        }}>{t('delete')}</button>
+      </div>
+    </div>
+  );
 
   const handleFiles = async (list: FileList | null) => {
     setError('');
@@ -65,26 +90,21 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
         <button className="btn" onClick={() => edit('new')}>✎ {t('editorNew')}</button>
       </div>
 
-      <h2>{t('yourSongs')}</h2>
-      {imported && imported.length === 0 && <p className="muted small">{t('noImported')}</p>}
-      <div className="song-grid">
-        {imported?.map((s) => (
-          <div key={s.id} className="song-card" onClick={() => open(s.id)} role="button" tabIndex={0}>
-            <div className="song-title">{s.title}</div>
-            <div className="song-meta">
-              <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
-              {best(s.id)}
+      {imported && imported.length === 0 && <><h2>{t('yourSongs')}</h2><p className="muted small">{t('noImported')}</p></>}
+      {imported && imported.length > 0 && SHELVES.map((sh) => {
+        const list = imported.filter((s) => shelfOf(s) === sh);
+        if (sh !== 'learning' && list.length === 0) return null;
+        return (
+          <section key={sh} className="shelf">
+            <h2>{t(SHELF_KEY[sh])} <span className="muted small">{list.length}</span></h2>
+            <p className="muted small shelf-sub">{t(SHELF_SUB[sh])}</p>
+            {list.length === 0 && <p className="muted small">{t('shelfEmpty')}</p>}
+            <div className="song-grid">
+              {list.map((s) => card(s))}
             </div>
-            <div className="song-actions">
-              <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); edit(s.id); }}>{t('edit')}</button>
-              <button className="btn ghost small" onClick={(e) => {
-                e.stopPropagation();
-                if (confirm(t('confirmDelete'))) void deleteImported(s.id);
-              }}>{t('delete')}</button>
-            </div>
-          </div>
-        ))}
-      </div>
+          </section>
+        );
+      })}
 
       <h2>{t('recordings')}</h2>
       <RecordingsList open={open} />

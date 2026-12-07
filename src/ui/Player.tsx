@@ -24,7 +24,7 @@ import { MicHeard } from './MicHeard';
 import { fitHands, type FitResult } from '../songs/handFit';
 import { KEY_PLAY_PAUSE, KEY_RESTART, TapCounter } from '../input/gestures';
 import { launchStep, usePathCurrent, usePathNext } from './pathFlow';
-import { useImportedSongs } from '../state/library';
+import { shelfOf, useImportedSongs } from '../state/library';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techId } from '../songs/technique';
 import { TrackEditor } from './TrackEditor';
@@ -275,7 +275,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
     if (sp) return () => openNewSight(goR, { level: sp.level, hands: sp.hands, bars: sp.bars, bpm: sp.bpm });
     const tp = parseTechId(song.id);
     if (tp) return () => goR(`play/${encodeURIComponent(techId({ ...tp, root: (tp.root + 7) % 12 }))}`);
-    const ids = stored ? (imported ?? []).map((x) => x.id) : builtinSongs().map((x) => x.id);
+    // Imported songs: the next one in the same library section.
+    const sh = stored ? shelfOf(stored) : null;
+    const ids = stored ? (imported ?? []).filter((x) => shelfOf(x) === sh).map((x) => x.id) : builtinSongs().map((x) => x.id);
     const i = ids.indexOf(song.id);
     if (i < 0 || ids.length < 2) return null;
     const nextId = ids[(i + 1) % ids.length];
