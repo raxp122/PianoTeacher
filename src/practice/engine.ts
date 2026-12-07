@@ -3,6 +3,11 @@ import { barAt, type Hand, type Song, type SongNote } from '../songs/types';
 export type Mode = 'wait' | 'rhythm' | 'listen';
 export type HandSel = 'both' | 'L' | 'R';
 
+/** Real seconds of look-ahead for scheduling the app's notes and clicks. */
+const LOOKAHEAD = 0.12;
+/** Max real seconds the accompaniment on your note waits for you (wait mode). */
+const HOLD_MAX = 0.15;
+
 /** Pedal changes this close after a note (song seconds) go with it in Wait mode. */
 const PEDAL_CATCH = 0.2;
 
@@ -114,12 +119,13 @@ const DYN_TOL = 22;
 
 export interface EngineEvents {
   /** The app should sound this note (other hand / listen mode). */
-  onAutoNote?: (n: SongNote, speed: number) => void;
+  /** `delaySec`: sound it this many seconds from now (look-ahead scheduling). */
+  onAutoNote?: (n: SongNote, speed: number, delaySec: number) => void;
   onFinish?: (s: RunSummary) => void;
   onLoop?: (s: RunSummary) => void;
   onChange?: () => void;
   /** Metronome tick. */
-  onBeat?: (b: Beat) => void;
+  onBeat?: (b: Beat, delaySec: number) => void;
   /** The app does the pedal (listen mode, or when you are not practising it). */
   onAutoPedal?: (down: boolean) => void;
   /** Feedback after a note: positive = played too hard, negative = too soft. */
@@ -392,8 +398,11 @@ export class PracticeEngine {
       }
     }
 
-    this.playAuto(next);
-    this.tickBeats(next);
+    // Notes and clicks are scheduled a little ahead on the audio clock, so
+    // they come out evenly whatever the frame rate.
+    const ahead = next + LOOKAHEAD * o.speed;
+    this.playAuto(next, ahead);
+    this.tickBeats(next, ahead);
     this.tickPedal(next);
 
     this.time = next;
@@ -406,25 +415,32 @@ export class PracticeEngine {
    * In wait mode the accompaniment waits for you: it never runs ahead of the
    * pending note, so it sounds together with your note even when you're late.
    */
-  private playAuto(upTo: number) {
+  private playAuto(base: number, upTo: number) {
     const o = this.opts;
     const notes = this.song.notes;
-    const hold = o.mode === 'wait' ? this.steps[this.stepIdx]?.time ?? Infinity : Infinity;
+    // In wait mode the accompaniment keeps time, but what falls on the note
+    // you have to play waits a moment (HOLD_MAX) so you sound together.
+    const s = o.mode === 'wait' ? this.steps[this.stepIdx] : undefined;
+    const hold = s ? s.time + Math.min((Math.max(0, o.flowMs) / 1000), HOLD_MAX) * o.speed : Infinity;
     while (this.autoIdx < notes.length && notes[this.autoIdx].time <= upTo && notes[this.autoIdx].time < hold - 1e-6) {
       const i = this.autoIdx++;
       const n = notes[i];
       if (this.isActive(n)) continue;
       this.results[i] = R.Auto;
-      if (o.mode === 'listen' || o.otherHand === 'auto') this.events.onAutoNote?.(n, o.speed);
+      const delay = Math.max(0, (n.time - base) / o.speed);
+      if (o.mode === 'listen' || o.otherHand === 'auto') this.events.onAutoNote?.(n, o.speed, delay);
     }
   }
 
-  private tickBeats(upTo: number) {
+  private tickBeats(base: number, upTo: number) {
     const m = this.opts.metronome;
     if (m === 'off') return;
+    // In wait mode don't click past the note you have to play.
+    const s = this.opts.mode === 'wait' && !this.waiting ? this.steps[this.stepIdx] : undefined;
+    if (s) upTo = Math.min(upTo, Math.max(base, s.time));
     const emit = (b: Beat) => {
       if (b.time > this.lastBeat && b.time <= upTo) {
-        if (b.level < 2 || m === 'sub') this.events.onBeat?.(b);
+        if (b.level < 2 || m === 'sub') this.events.onBeat?.(b, Math.max(0, (b.time - base) / this.opts.speed));
       }
     };
     for (const b of this.countInBeats) emit(b);
@@ -582,7 +598,9 @@ export class PracticeEngine {
           // The app's pedal follows your note right away (lift and press
           // again), so a bass you play early and let go is still held.
           this.flushAutoPedal(s.time + PEDAL_CATCH * this.opts.speed);
-          this.playAuto(Math.max(this.time, s.time));
+          // What the app plays with this note sounds now if you're on time or
+          // late; if you're early the accompaniment keeps its own time.
+          this.playAuto(this.time, this.time + LOOKAHEAD * this.opts.speed);
         }
         this.events.onChange?.();
         return;

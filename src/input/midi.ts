@@ -91,11 +91,13 @@ class MidiManager {
     return this.output() !== null;
   }
 
-  send(pitch: number, velocity: number, durationMs: number, channel = 0) {
+  /** Play a note on the piano, optionally `delayMs` from now (timestamped, sample-accurate). */
+  send(pitch: number, velocity: number, durationMs: number, channel = 0, delayMs = 0) {
     const out = this.output();
     if (!out) return;
-    out.send([0x90 | channel, pitch, Math.max(1, Math.min(127, velocity))]);
-    out.send([0x80 | channel, pitch, 0], performance.now() + durationMs);
+    const at = performance.now() + Math.max(0, delayMs);
+    out.send([0x90 | channel, pitch, Math.max(1, Math.min(127, velocity))], delayMs > 0 ? at : undefined);
+    out.send([0x80 | channel, pitch, 0], at + durationMs);
   }
 
   /** Send a control change (e.g. 64 = sustain pedal) to the piano. */
@@ -106,6 +108,8 @@ class MidiManager {
   allNotesOff() {
     const out = this.output();
     if (!out) return;
+    // Drop notes already scheduled ahead, then silence what's sounding.
+    (out as MIDIOutput & { clear?: () => void }).clear?.();
     for (let ch = 0; ch < 16; ch++) out.send([0xb0 | ch, 123, 0]);
   }
 }

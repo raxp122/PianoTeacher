@@ -95,7 +95,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   engine.events = {
     onAutoNote: playSongNote,
     onAutoPedal: autoPedal,
-    onBeat: (b) => synth.click(b.level),
+    onBeat: (b, delay) => synth.click(b.level, delay > 0 ? synth.currentTime + delay : 0),
     onChordRejected: () => flash(t('chordRejected'), 'warn'),
     onPedal: (ok) => flash(ok ? t('pedalOk') : t('pedalMissed'), ok ? 'ok' : 'warn'),
     onDynamics: (d) => {

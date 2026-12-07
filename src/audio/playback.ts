@@ -11,11 +11,11 @@ function targets() {
 }
 
 /** Sound a song note on the app synth and/or the piano, per settings. */
-export function playSongNote(n: SongNote, speed: number) {
+export function playSongNote(n: SongNote, speed: number, delaySec = 0) {
   const dur = n.duration / speed;
   const { app, piano } = targets();
-  if (app) synth.playHeld(n.pitch, n.velocity, dur, `auto:${n.pitch}`);
-  if (piano) midi.send(n.pitch, n.velocity, dur * 1000);
+  if (app) synth.playHeld(n.pitch, n.velocity, dur, `auto:${n.pitch}`, delaySec);
+  if (piano) midi.send(n.pitch, n.velocity, dur * 1000, 0, delaySec * 1000);
 }
 
 /**

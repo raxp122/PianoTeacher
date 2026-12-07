@@ -336,3 +336,43 @@ describe('chords with extra keys (wait mode)', () => {
     expect(e.liveStats().wrong).toBe(1);
   });
 });
+
+describe('auto hand timing', () => {
+  // R: C4 at 0, E4 at 1; L: C3 at 0 and quarters G2..: auto notes between the user's notes
+  const s2 = buildSong({
+    id: 't2', title: 't2', level: 1, bpm: 60, time: [4, 4],
+    R: ['C4/h E4/h'],
+    L: ['C3/q D3 E3 F3'],
+  });
+
+  it('schedules auto notes ahead with a delay', () => {
+    const delays: number[] = [];
+    const e = new PracticeEngine(s2, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0 }, { onAutoNote: (_n, _s, d) => delays.push(d) });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 0.95);
+    expect(delays.length).toBeGreaterThanOrEqual(2);
+    expect(delays.some((d) => d > 0)).toBe(true);
+  });
+
+  it('does not hold the accompaniment on the pending step for long', () => {
+    const played: number[] = [];
+    const e = new PracticeEngine(s2, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 2000 }, { onAutoNote: (n) => played.push(n.pitch) });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 2.5); // user never plays E4 at t=2
+    expect(played).toContain(52); // E3 at t=2 sounded anyway
+    expect(played).not.toContain(53); // F3 at t=3 still waits
+  });
+
+  it('an early press does not flush intermediate auto notes at once', () => {
+    const played: number[] = [];
+    const e = new PracticeEngine(s2, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0 }, { onAutoNote: (n) => played.push(n.pitch) });
+    e.start();
+    e.noteOn(60, now);
+    run(e, 1.5);
+    e.noteOff(60);
+    e.noteOn(64, now); // early by 0.5 beats
+    expect(played).not.toContain(53);
+  });
+});

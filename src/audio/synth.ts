@@ -46,8 +46,8 @@ class Synth {
 
   noteOn(pitch: number, velocity = 90, key = `live:${pitch}`, when = 0) {
     const ctx = this.ensure();
-    this.stop(key, 0.02);
     const t = when > 0 ? when : ctx.currentTime;
+    this.stop(key, 0.02, when > 0 ? t : 0);
     const f = pitchToFrequency(pitch);
     const v = Math.pow(velocity / 127, 1.6) * 0.5;
     const gain = ctx.createGain();
@@ -110,13 +110,14 @@ class Synth {
   }
 
   /** Play a note now and release it after `durationSec`, honouring the sustain pedal. */
-  playHeld(pitch: number, velocity: number, durationSec: number, key: string) {
-    this.noteOn(pitch, velocity, key);
+  playHeld(pitch: number, velocity: number, durationSec: number, key: string, delaySec = 0) {
+    const ctx = this.ensure();
+    this.noteOn(pitch, velocity, key, delaySec > 0 ? ctx.currentTime + delaySec : 0);
+    const startedAt = this.voices.get(key)?.startedAt;
     window.setTimeout(() => {
       // Only release if this voice wasn't re-triggered meanwhile.
       if (this.voices.get(key)?.startedAt === startedAt) this.noteOff(pitch, key);
-    }, Math.max(50, durationSec * 1000));
-    const startedAt = this.voices.get(key)?.startedAt;
+    }, Math.max(50, (delaySec + durationSec) * 1000));
   }
 
   /** Metronome click. level 0 = downbeat, 1 = beat, 2 = subdivision. */
