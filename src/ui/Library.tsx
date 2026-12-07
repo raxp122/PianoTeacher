@@ -1,30 +1,13 @@
 import { useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { builtinSongs } from '../songs/library';
 import { deleteImported, importMidiFile, useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
 import { stars } from '../state/activity';
 import { Stars } from './Progress';
-import { settings } from '../state/settings';
 import { RecordingsList } from './RecordingsList';
-
-function Level({ n }: { n: number }) {
-  return (
-    <span className="level" aria-label={`level ${n}`}>
-      {[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} />)}
-    </span>
-  );
-}
-
-function splitTitle(title: string, lang: 'it' | 'en') {
-  const parts = title.split(' / ');
-  if (parts.length !== 2) return title;
-  return lang === 'it' ? parts[0] : parts[1];
-}
 
 export function Library({ open, edit }: { open: (id: string) => void; edit: (id: string) => void }) {
   const t = useT();
-  const { lang } = settings.use();
   const stats = songStats.use();
   const imported = useImportedSongs();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,21 +89,6 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       <h2>{t('recordings')}</h2>
       <RecordingsList open={open} />
 
-      <h2>{t('builtin')}</h2>
-      <div className="song-grid">
-        {builtinSongs().map((s) => (
-          <div key={s.id} className="song-card" onClick={() => open(s.id)} role="button" tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && open(s.id)}>
-            <div className="song-title">{splitTitle(s.title, lang)}</div>
-            <div className="muted small">{s.composer === 'Esercizio' && lang === 'en' ? t('exercise') : s.composer}</div>
-            <div className="song-meta">
-              <Level n={s.level} />
-              {s.pedal.length > 0 && <span className="badge">{t('pedal')}</span>}
-              {best(s.id)}
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
