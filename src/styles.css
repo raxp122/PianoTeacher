@@ -392,3 +392,13 @@ input[type='range'] { accent-color: var(--accent); }
 .take-tip, .chart-tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; box-shadow: var(--shadow); white-space: nowrap; z-index: 3; }
 .chart-tip { top: 0; transform: translateX(-50%); }
 .progress-chart { margin: 8px 0; }
+
+/* Engraved score */
+.score-page { display: flex; flex-direction: column; min-height: 100%; }
+.score-note { margin: 8px 16px 0; }
+.score-sheet { background: #fff; color: #000; border-radius: 8px; margin: 12px 16px 24px; padding: 8px 0; overflow-x: auto; min-height: 120px; }
+@media print {
+  .topbar, .today-bar, .no-print { display: none !important; }
+  html, body, .app, .page { background: #fff !important; height: auto !important; overflow: visible !important; }
+  .score-sheet { margin: 0; padding: 0; border-radius: 0; overflow: visible; }
+}

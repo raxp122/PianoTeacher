@@ -31,6 +31,7 @@ import { RhythmTrainer } from './ui/RhythmTrainer';
 import { SightPage } from './ui/SightPage';
 import { Editor } from './ui/Editor';
 import { SettingsPage } from './ui/SettingsPage';
+import { ScorePage } from './ui/ScorePage';
 
 type Route = string;
 
@@ -137,7 +138,7 @@ export function App() {
         <div className="brand"><div className="brand-dot" /><span>PianoTeacher</span></div>
         <nav className="nav">
           {tabs.map(([r, label]) => (
-            <button key={r} aria-current={route === r || (r === 'library' && (route.startsWith('play/') || route.startsWith('editor/'))) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => { endPathFlow(); go(r); }}>{label}</button>
+            <button key={r} aria-current={route === r || (r === 'library' && (route.startsWith('play/') || route.startsWith('editor/') || route.startsWith('score/'))) || (r === 'exercises' && route.startsWith('exercises/'))} onClick={() => { endPathFlow(); go(r); }}>{label}</button>
           ))}
         </nav>
         <div className="spacer" />
@@ -148,6 +149,7 @@ export function App() {
       <TodayBar />
       <main className="page">
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}
+        {route.startsWith('score/') && <ScorePage key={route} songId={decodeURIComponent(route.slice(6))} back={() => go(`play/${route.slice(6)}`)} />}
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
         {route === 'exercises' && <Exercises open={(id) => go(`exercises/${id}`)} />}
         {route === 'exercises/technique' && <TechniquePage go={go} />}

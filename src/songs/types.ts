@@ -66,3 +66,9 @@ export function barAt(song: Song, time: number): number {
   }
   return lo;
 }
+
+/** Built-in titles are "Italian / English"; show the one for the UI language. */
+export function displayTitle(title: string, lang: 'it' | 'en') {
+  const p = title.split(' / ');
+  return p.length === 2 ? (lang === 'it' ? p[0] : p[1]) : title;
+}
