@@ -357,3 +357,10 @@ input[type='range'] { accent-color: var(--accent); }
 .dict-dot.ok { border-color: var(--ok); color: var(--ok); }
 .dict-dot.bad { border-color: var(--bad); }
 .dict-dot.shown { border-color: var(--bad); color: var(--bad); }
+
+.review-box { padding: 14px 16px; margin: 18px 0 4px; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.review-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.review-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.review-box details { margin-top: 10px; }
+.review-box details ul { margin-top: 6px; }
