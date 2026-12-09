@@ -1,3 +1,5 @@
+import { ProgressChart } from './ProgressChart';
+import { TakeView } from './TakeView';
 import { coachTips, type Tip } from '../practice/coach';
 import { estimateDifficulty } from '../songs/difficulty';
 import { ARRANGE_KINDS, type ArrangeKind } from '../songs/arrange';
@@ -16,7 +18,7 @@ import { SheetScene } from '../practice/sheet';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
 import { createArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
-import { practicePrefs, recordRun } from '../state/practice';
+import { practicePrefs, recordRun, songHistory } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
 import { Row, Seg, Switch } from './controls';
@@ -97,6 +99,8 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
   const [arrKind, setArrKind] = useState<ArrangeKind>('melodyChords');
   const [arrBusy, setArrBusy] = useState(false);
+  const [showTake, setShowTake] = useState(false);
+  const history = songHistory.use()[song.id] ?? [];
   const handName = (h: 'L' | 'R') => (h === 'L' ? t('coachLeft') : t('coachRight'));
   const barsText = (b: number[] = []) => b.map((x) => x + 1).join(', ');
   const tipText = (tip: Tip) => t(`coach_${tip.id}` as 'coach_hesitate')
@@ -624,6 +628,10 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                   </div>
                 );
               })()}
+              {summary.mode !== 'listen' && (
+                <p className="small"><button className="btn small" onClick={() => setShowTake(true)}>🔍 {t('takeOpen')}</button></p>
+              )}
+              <ProgressChart runs={history} />
               {reviewAdded > 0 && <p className="small muted">{t('reviewAdded').replace('{n}', String(reviewAdded))}</p>}
               {pathCur && pathCur.step.kind === 'song' && pathCur.step.songId === song.id && (
                 <p className="small" style={{ color: pathCur.done ? 'var(--ok)' : undefined }}>
@@ -650,6 +658,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
           </div>
         )}
       </div>
+      {showTake && summary && summary.mode !== 'listen' && (
+        <TakeView song={song} take={summary.take} hands={o.hands} speed={summary.speed} mode={summary.mode} onClose={() => setShowTake(false)} />
+      )}
       {showTracks && stored && (
         <TrackEditor stored={stored} onClose={() => setShowTracks(false)} onSave={(opts) => { setShowTracks(false); void onReimport(opts); }} />
       )}
