@@ -28,6 +28,8 @@ import { shelfOf, useImportedSongs } from '../state/library';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techId } from '../songs/technique';
 import { TrackEditor } from './TrackEditor';
+import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP_ACC } from '../practice/review';
+import { activeReview, reviewStore, setActiveReview } from '../state/review';
 
 function displayTitle(title: string, lang: 'it' | 'en') {
   const p = title.split(' / ');
@@ -46,6 +48,8 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
     void getStored(songId).then((s) => alive && setStored(s));
     return () => { alive = false; };
   }, [songId, version]);
+  // A review lasts while this song stays open: opening it again later from the library is normal practice.
+  useEffect(() => () => setActiveReview(null), [songId]);
 
   const { suggestFingering, adaptHands, reachL, reachR } = settings.use();
   const fit = useMemo(() => (song && adaptHands ? fitHands(song, { L: reachL, R: reachR }) : null), [song, adaptHands, reachL, reachR]);
@@ -83,10 +87,27 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const flash = (text: string, tone: 'ok' | 'warn') => setFeedback({ text, tone });
 
+  // Review of a difficult passage (opened from the review list): loop on it, count clean passes.
+  const review = useRef<{ id: string; clean: number; slipped: boolean } | null>(null);
+  const [reviewAdded, setReviewAdded] = useState(0);
+  const [reviewInfo, setReviewInfo] = useState<{ start: number; end: number; clean: number; slipped: boolean } | null>(null);
   const engine = useMemo(() => {
     const prefs = practicePrefs.get();
+    const rid = activeReview();
+    const card = rid ? reviewStore.get().cards[rid] : undefined;
+    if (card && card.songId === song.id && card.end <= song.bars.length) {
+      review.current = { id: card.id, clean: 0, slipped: false };
+      practicePrefs.set({ hands: card.hands });
+      return new PracticeEngine(song, { ...prefs, hands: card.hands, loop: { start: card.start, end: card.end } });
+    }
+    review.current = null;
     return new PracticeEngine(song, { ...prefs, loop: null });
   }, [song]);
+  useEffect(() => {
+    const r = review.current;
+    const card = r ? reviewStore.get().cards[r.id] : undefined;
+    if (card) setReviewInfo({ start: card.start, end: card.end, clean: 0, slipped: false });
+  }, [engine]);
 
   // Handy for debugging from the browser console.
   (window as unknown as { __ptEngine?: PracticeEngine }).__ptEngine = engine;
@@ -116,12 +137,35 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         pedal: sum.pedal ? sum.pedal.ok / Math.max(1, sum.pedal.ok + sum.pedal.missed) : null,
       });
       setLastErrors(sum.errorsByBar);
+      // Passages with mistakes go into the spaced review (not for generated exercises).
+      if (!sp && !parseTechId(song.id) && song.bars.length > 2) {
+        const ps = passagesFrom(sum.errorsByBar);
+        setReviewAdded(ps.length);
+        if (ps.length) reviewStore.set({ cards: addPassages(reviewStore.get().cards, song.id, song.title, engine.opts.hands, ps, Date.now()) });
+      }
       setSummary(sum);
       if (sum.nextSpeed !== sum.speed) practicePrefs.set({ speed: sum.nextSpeed });
     },
     onLoop: (sum) => {
       recordRun(song.id, sum, false);
       setLastErrors(sum.errorsByBar);
+      const r = review.current;
+      const card = r ? reviewStore.get().cards[r.id] : undefined;
+      const l = engine.opts.loop;
+      if (r && card && l && l.start === card.start && l.end === card.end && engine.opts.mode !== 'listen') {
+        if (sum.accuracy >= CLEAN_ACC) r.clean++;
+        else if (sum.accuracy < SLIP_ACC) r.slipped = true;
+        if (r.clean >= REVIEW_PASSES) {
+          const res = finishReview(reviewStore.get().cards, r.id, r.slipped, Date.now());
+          reviewStore.set({ cards: res.cards });
+          review.current = null;
+          setActiveReview(null);
+          setReviewInfo(null);
+          setLoopFlash(res.learned ? t('reviewLearned') : t('reviewDone').replace('{n}', String(res.days)));
+          return;
+        }
+        setReviewInfo({ start: card.start, end: card.end, clean: r.clean, slipped: r.slipped });
+      }
       if (sum.nextSpeed !== sum.speed) {
         practicePrefs.set({ speed: sum.nextSpeed });
         setLoopFlash(`${Math.round(sum.accuracy * 100)}% → ${Math.round(sum.nextSpeed * 100)}%`);
@@ -325,6 +369,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
 
   const statusText = (() => {
     if (feedback) return feedback.text;
+    if (reviewInfo && o.loop && o.loop.start === reviewInfo.start && o.loop.end === reviewInfo.end) {
+      return `${t('reviewTitle')} · ${t('bars')} ${reviewInfo.start + 1}${reviewInfo.end - reviewInfo.start > 1 ? `–${reviewInfo.end}` : ''} · ${t('reviewClean').replace('{n}', String(reviewInfo.clean)).replace('{m}', String(REVIEW_PASSES))}${loopFlash ? ` · ${loopFlash}` : ''}`;
+    }
     if (loopFlash) return `${t('loop')} · ${loopFlash}`;
     if (o.loop) return `${t('loop')} · ${t('bars')} ${o.loop.start + 1}–${o.loop.end}`;
     return null;
@@ -475,6 +522,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               {worstBars.length > 0 && (
                 <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
               )}
+              {reviewAdded > 0 && <p className="small muted">{t('reviewAdded').replace('{n}', String(reviewAdded))}</p>}
               {pathCur && pathCur.step.kind === 'song' && pathCur.step.songId === song.id && (
                 <p className="small" style={{ color: pathCur.done ? 'var(--ok)' : undefined }}>
                   {pathCur.done

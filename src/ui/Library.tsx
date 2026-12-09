@@ -5,6 +5,7 @@ import { songStats } from '../state/practice';
 import { stars } from '../state/activity';
 import { Stars } from './Progress';
 import { RecordingsList } from './RecordingsList';
+import { ReviewSection } from './ReviewSection';
 
 const SHELF_KEY = { learning: 'shelfLearning', learned: 'shelfLearned', future: 'shelfFuture' } as const;
 const SHELF_SUB = { learning: 'shelfLearningSub', learned: 'shelfLearnedSub', future: 'shelfFutureSub' } as const;
@@ -89,6 +90,8 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       <div style={{ marginTop: 10 }}>
         <button className="btn" onClick={() => edit('new')}>✎ {t('editorNew')}</button>
       </div>
+
+      <ReviewSection open={open} />
 
       {imported && imported.length === 0 && <><h2>{t('yourSongs')}</h2><p className="muted small">{t('noImported')}</p></>}
       {imported && imported.length > 0 && SHELVES.map((sh) => {

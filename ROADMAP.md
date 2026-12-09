@@ -65,7 +65,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 
 ## Fase 8 — Percorso e progressi
 - ✅ **Guided path**: 24 lessons in 5 units (gradual two-hand start: taking turns, mirror hands, hold-and-play, easy Twinkle; steps unlock in order and songs must be passed 2–3 times) (+ technique and reading: scales/arpeggios, key signatures, rhythm reading, sight-reading) (first steps, reading & listening, chords & pedal, first repertoire). Each lesson has a short explanation and steps (a song with given hands/mode/speed/pedal or an exercise with given options, with a target score). *Start* opens the activity pre-configured; steps tick automatically whenever the goal is reached.
-- **Spaced repetition** (SM-2 style) for theory cards and difficult bars.
+- ✅ **Spaced repetition**: theory/reading cards (Leitner boxes); **difficult passages** — after each full run the bars with mistakes (grouped by 2) go into a *Review* list in the library; a review loops the passage and needs 3 clean passes (≥90%), then it comes back after 1, 3, 7, 14, 30 days, a slip (<70%) sends it back to tomorrow, and after the last step it is learned.
 - ✅ Progress page: practice time (counted from notes played, pauses excluded), day streak and best, last-two-weeks chart, exercise mastery, per-song runs/time/best.
 - ✅ Stars per song (70/85/95%) on the library cards. (Error heat-map per bar + "practice these" already in the player.)
 - ✅ Full **backup export/import** (JSON: settings, progress, uploaded songs, recordings).
