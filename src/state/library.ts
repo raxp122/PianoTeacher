@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { builtinSongs } from '../songs/library';
+import { arrange, songToMidi, type ArrangeKind } from '../songs/arrange';
 import { defaultImportOptions, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
@@ -180,4 +181,15 @@ export async function importMusicXmlFile(file: File): Promise<ImportResult> {
   });
   await load();
   return { id, title: song.title, duplicate: false };
+}
+
+/** Make an easier version of a song and add it to the library ("Learning"); returns its id. */
+export async function createArrangement(songId: string, kind: ArrangeKind, title: string): Promise<string | null> {
+  const src = await loadSong(songId);
+  if (!src) return null;
+  const arr = arrange(src, kind);
+  const id = `arr-${kind}-${songId}`.slice(0, 120);
+  const bytes = songToMidi(arr, title);
+  await importMidiData(bytes.slice().buffer as ArrayBuffer, title, id);
+  return id;
 }

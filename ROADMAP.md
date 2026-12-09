@@ -82,9 +82,10 @@ MIDI/MusicXML import + editor, falling notes and sheet, automatic fingering, **h
 pedal training, theory/ear/rhythm/sight-reading generators, guided path, spaced review, offline and free.
 The gaps below are ordered by value for an adult beginner with a digital piano over USB MIDI.
 
-## Fase 9 — Brani alla tua portata ⏳ (priority: high)
+## Fase 9 — Brani alla tua portata 🚧 (priority: high)
 *Competitors: flowkey and Simply Piano offer each song in several arrangements (easy → pro). We import any MIDI, but the hard ones end up "for later".*
-- **Automatic arranger**: from any song, generate easier versions — *melody only*, *melody + root notes*, *melody + block chords*, *simplified original* (thin chords to what the hand can reach, drop inner voices and ornaments, octave doublings, fast repeated notes; quantise awkward rhythms). Each version is a normal song (re-editable in the editor).
+- ✅ **Automatic arranger** (player options → *Easier version*, and a suggestion in the summary under 70%): *melody only* (top line of the right hand), *melody + bass* and *melody + chords* (one triad per bar or half bar, fitted by pitch-class weights with the bass as a hint, left hand kept below the melody), *simplified* (two notes per hand per chord, no octave doublings or grace notes, pedal kept). Saved as a new song in Learning; the original is unchanged.
+- (planned) More arranger options: from any song, generate easier versions — *melody only*, *melody + root notes*, *melody + block chords*, *simplified original* (thin chords to what the hand can reach, drop inner voices and ornaments, octave doublings, fast repeated notes; quantise awkward rhythms). Each version is a normal song (re-editable in the editor).
 - **Difficulty estimate** per song (notes/second, hand span, polyphony, leaps, accidentals, hand independence) shown as level 1–5 on the card, and "which bars make it hard".
 - Suggested next level: when you reach 95% on a version, propose the next one.
 
