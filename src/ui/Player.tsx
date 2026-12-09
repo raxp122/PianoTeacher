@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { autoPedal, playSongNote, silenceAll } from '../audio/playback';
 import { synth } from '../audio/synth';
 import { useT } from '../i18n';
+import { displayTitle } from '../songs/types';
 import { inputBus } from '../input/bus';
 import { mic } from '../input/mic';
 import { getKeyboardBases, setKeyboardBase, setKeyboardResolver } from '../input/computerKeyboard';
@@ -39,11 +40,6 @@ import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP
 import { activeReview, reviewStore, setActiveReview, useReviewNonce } from '../state/review';
 
 const ARR_LABEL = { melody: 'arrMelody', melodyBass: 'arrMelodyBass', melodyChords: 'arrMelodyChords', simplified: 'arrSimplified' } as const;
-
-function displayTitle(title: string, lang: 'it' | 'en') {
-  const p = title.split(' / ');
-  return p.length === 2 ? (lang === 'it' ? p[0] : p[1]) : title;
-}
 
 export function Player({ songId, back }: { songId: string; back: () => void }) {
   const t = useT();
@@ -565,6 +561,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                   </span>
                 </Row>
               )}
+              <Row label={t('scoreView')} help={t('scoreHelp')}>
+                <button className="btn small" onClick={() => { location.hash = `#/score/${encodeURIComponent(song.id)}`; }}>𝄞 {t('scoreOpen')}</button>
+              </Row>
               <div className="row muted small">{t('shortcuts')}</div>
             </div>
           )}

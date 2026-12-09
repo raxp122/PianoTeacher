@@ -101,10 +101,12 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - ✅ **Take vs original** (summary → *Compare with the original*): piano roll with the score outlined and your notes filled — green on time, amber early/late with an arrow, red outline missed, × wrong key — width = how long you held the key, tap a note for its timing and hold; rhythm runs can be replayed (original / your version). Colours checked for colour-blind separation, with shapes as second cue. Was planned as: take vs original: each run recorded; piano-roll overlay of what you played over the score (early/late, short/long, wrong), replay your take or the original.
 - ✅ Per-song **progress curve**: accuracy of every full run (last 60) in the summary with hover details (date, speed, mode) and as a sparkline in Progress. Was planned as: per-song progress curve (accuracy and speed over the days).
 
-## Fase 12 — Spartito vero ⏳ (priority: medium-high)
+## Fase 12 — Spartito vero 🚧 (priority: medium-high)
 *Competitors: flowkey and Piano Marvel show real engraved notation synced to playback.*
 - Engraved score for MusicXML/MIDI (OpenSheetMusicDisplay or VexFlow): beams, rests, ties, dynamics, page or horizontal scroll, cursor that follows you in wait/rhythm mode, coloured hits/misses.
 - Tap a bar on the score to loop it; print / export PDF and MusicXML.
+- ✅ Step 1: "Sheet music" page (player options → Open score). OpenSheetMusicDisplay loaded on demand; original MusicXML when imported, otherwise generated from the notes (sixteenth grid, two staves, rests, ties, beat-aware splits, estimated key). Zoom, print / PDF, MusicXML export.
+- Next: cursor that follows playback, coloured hits/misses, tap a bar to loop.
 
 ## Fase 13 — Accordi e accompagnamento ⏳ (priority: medium)
 *Competitors: Simply Piano and Skoove have whole "chords" courses and play-along with a band; Playground Sessions does pop accompaniment.*
