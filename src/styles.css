@@ -11,6 +11,8 @@
   --right: var(--accent);
   --ok: #2fb47c;
   --bad: #e5484d;
+  /* Early/late marks (checked for colour-blind separation against --ok/--bad on the stage background). */
+  --warn: #c4920f;
   --stage-bg: #1b1d22;
   --stage-line: #2a2d34;
   --key-white: #fbfbfa;
@@ -381,3 +383,12 @@ input[type='range'] { accent-color: var(--accent); }
 .coach ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
 .coach li { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .coach li span { flex: 1; min-width: 160px; }
+
+.take-modal { max-width: min(92vw, 860px); width: 100%; }
+.take-scroll { position: relative; overflow-x: auto; border-radius: 8px; max-height: 55vh; overflow-y: auto; }
+.take-scroll svg { display: block; }
+.take-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; }
+.take-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.take-tip, .chart-tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; box-shadow: var(--shadow); white-space: nowrap; z-index: 3; }
+.chart-tip { top: 0; transform: translateX(-50%); }
+.progress-chart { margin: 8px 0; }

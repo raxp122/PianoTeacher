@@ -1,3 +1,5 @@
+import { ProgressChart } from './ProgressChart';
+import { songHistory } from '../state/practice';
 import { useT } from '../i18n';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techTitle } from '../songs/technique';
@@ -42,6 +44,7 @@ export function Progress({ open }: { open: (id: string) => void }) {
     if (tp) return techTitle(tp, lang, naming);
     return imported.find((s) => s.id === id)?.title ?? id;
   };
+  const hist = songHistory.use();
   const songRows = Object.entries(ss)
     .filter(([id]) => builtinSongs().some((s) => s.id === id) || imported.some((s) => s.id === id) || !!parseTechId(id))
     .sort((a, b) => b[1].lastPlayed - a[1].lastPlayed);
@@ -90,6 +93,7 @@ export function Progress({ open }: { open: (id: string) => void }) {
                 <div className="result-name">{titleOf(id)}</div>
                 <small>{st.plays} {t('runs')} · {fmtMin(st.practiceSec)} · {t('best')} {Math.round(st.bestAccuracy * 100)}%{st.bestSpeed ? ` @ ${Math.round(st.bestSpeed * 100)}%` : ''}</small>
               </div>
+              <ProgressChart runs={hist[id] ?? []} compact />
               <Stars n={stars(st.bestAccuracy)} />
             </div>
           ))}

@@ -95,11 +95,11 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - **Daily goal** (minutes or activities), weekly view, gentle reminders (PWA notification, opt-in).
 - Light gamification: milestones (first two-handed song, 7-day streak, 100 passages reviewed…), no points inflation.
 
-## Fase 11 — Coach dopo ogni esecuzione 🚧 (priority: high)
+## Fase 11 — Coach dopo ogni esecuzione ✅ (priority: high)
 *Competitors: Skoove/Simply Piano "AI feedback", Piano Marvel per-note scoring, Synthesia per-hand grades.*
 - ✅ **Coach in the summary** (up to 3 tips, each with a one-tap fix: loop the bar, that hand alone, slower): where the song waited for you the longest, mistakes mostly from one hand, hands not starting together, a hand constantly late/early, bars you rush or drag, uneven timing, long notes released too early, left hand covering the melody. The engine now records the take (each note's time, release, velocity and timing, waits, wrong notes). Was planned as: **Specific tips** from the run instead of only %: "left hand is late by ~80 ms", "you rush bars 5–6", "uneven quavers", "notes cut short (no legato)", "too loud in the left hand", "pedal changed late". Rule-based on data the engine already has (timing, durations, velocity, pedal) per hand and per bar.
-- **Take vs original**: each run recorded; piano-roll overlay of what you played over the score (early/late, short/long, wrong), replay your take or the original.
-- Per-song **progress curve** (accuracy and speed over the days).
+- ✅ **Take vs original** (summary → *Compare with the original*): piano roll with the score outlined and your notes filled — green on time, amber early/late with an arrow, red outline missed, × wrong key — width = how long you held the key, tap a note for its timing and hold; rhythm runs can be replayed (original / your version). Colours checked for colour-blind separation, with shapes as second cue. Was planned as: take vs original: each run recorded; piano-roll overlay of what you played over the score (early/late, short/long, wrong), replay your take or the original.
+- ✅ Per-song **progress curve**: accuracy of every full run (last 60) in the summary with hover details (date, speed, mode) and as a sparkline in Progress. Was planned as: per-song progress curve (accuracy and speed over the days).
 
 ## Fase 12 — Spartito vero ⏳ (priority: medium-high)
 *Competitors: flowkey and Piano Marvel show real engraved notation synced to playback.*
