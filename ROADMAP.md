@@ -59,7 +59,7 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Intervals and chords (triads, inversions): recognise on the staff, play on the keyboard, or by ear; correct spelling, spaced repetition.
 - ✅ Key signatures & circle of fifths: interactive circle (major/relative minor, signature on the staff, hear the chord, practise the scale) and a recognition quiz (treble/bass, up to 7 accidentals, minor keys) with spaced repetition.
 - ✅ Rhythm reading: generated 4/4 rhythms (4 levels: up to sixteenths, dots, syncopation, rests) on a rhythm staff with beams; tap after a count-in (any key or on-screen pad), timing feedback per note, early/late tendency, extra taps.
-- Ear training: notes, intervals, chord qualities, melodic dictation.
+- ✅ Ear training: intervals and chord qualities by ear; **melodic dictation** (5 levels: single note after the reference chord → 6-note melodies in major and minor keys; play it back on the piano, 3 tries, replay, show answer, first-note hint, any octave or exact) — also a guided-path step.
 - ✅ Technique: scales (major, natural/harmonic/melodic minor, chromatic) and arpeggios in all 12 keys, 1–2 octaves, quarters/eighths, any BPM — generated as practice songs with metronome, count-in and key-aware suggested fingering; stats and stars per exercise.
 - ✅ Sight-reading generator: 5 levels (five-finger C → 4 accidentals, minor keys, 3/4, dotted rhythms, broken-chord left hand), hands R/L/both, 4 or 8 bars; melodies follow a bar harmony (I-IV-V) and end on the tonic; open in sheet view + wait mode, *New melody* in the player.
 

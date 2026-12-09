@@ -8,6 +8,7 @@ export type Step =
   | { id: string; kind: 'theory'; what: 'intervals' | 'chords'; mode: 'recognize' | 'play' | 'ear'; all: boolean; inversions: boolean; minAcc: number }
   | { id: string; kind: 'keys'; all: boolean; minor: boolean; minAcc: number }
   | { id: string; kind: 'rhythm'; level: number; minAcc: number }
+  | { id: string; kind: 'dictation'; level: number; minAcc: number }
   | { id: string; kind: 'sight'; level: number; hands: 'R' | 'L' | 'B'; mode: 'wait' | 'rhythm'; minAcc: number };
 
 export interface Lesson { id: string; title: T; text: T; steps: Step[] }
@@ -150,7 +151,7 @@ export const CURRICULUM: Unit[] = [
           it: 'Un intervallo è la distanza fra due note. Seconde e terze sono vicine (riga-spazio, riga-riga), quarte e quinte più ampie; l\'ottava ha lo stesso nome.',
           en: 'An interval is the distance between two notes. Seconds and thirds are close (line-space, line-line), fourths and fifths wider; the octave has the same name.',
         },
-        steps: [theory('l7a', 'intervals', 'recognize', 0.7), theory('l7b', 'intervals', 'play', 0.7), theory('l7c', 'intervals', 'ear', 0.6)],
+        steps: [theory('l7a', 'intervals', 'recognize', 0.7), theory('l7b', 'intervals', 'play', 0.7), theory('l7c', 'intervals', 'ear', 0.6), { id: 'l7d', kind: 'dictation', level: 2, minAcc: 0.6 }],
       },
       {
         id: 'l8',
@@ -314,6 +315,7 @@ export function satisfies(step: Step, e: DoneEvent): boolean {
   }
   if (step.kind === 'keys' && e.kind === 'keys') return (!step.all || e.all) && (!step.minor || e.minor);
   if (step.kind === 'rhythm' && e.kind === 'rhythm') return e.level >= step.level;
+  if (step.kind === 'dictation' && e.kind === 'dictation') return e.level >= step.level;
   if (step.kind === 'sight' && e.kind === 'sight') {
     const handsOk = step.hands === e.hands || e.hands === 'B';
     return e.level >= step.level && handsOk && (step.mode === 'wait' || e.mode === 'rhythm');

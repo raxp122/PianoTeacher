@@ -7,6 +7,7 @@ export function Exercises({ open }: { open: (id: string) => void }) {
     { id: 'intervals', title: t('exIntervals'), desc: t('exIntervalsDesc') },
     { id: 'chords', title: t('exChords'), desc: t('exChordsDesc') },
     { id: 'ear-intervals', title: t('exEar'), desc: t('exEarDesc') },
+    { id: 'dictation', title: t('exDictation'), desc: t('exDictationDesc') },
     { id: 'technique', title: t('exTechnique'), desc: t('exTechniqueDesc') },
     { id: 'keys', title: t('exKeys'), desc: t('exKeysDesc') },
     { id: 'rhythm', title: t('exRhythm'), desc: t('exRhythmDesc') },
