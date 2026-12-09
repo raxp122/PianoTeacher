@@ -31,7 +31,7 @@ export interface Settings {
   /** Show computer-keyboard letters on the on-screen keys. */
   computerKeyLabels: 'auto' | 'always' | 'never';
   /** Player view: falling notes or scrolling sheet. */
-  playerView: 'falling' | 'sheet';
+  playerView: 'falling' | 'sheet' | 'score';
   /** Suggest fingering for notes that have none. */
   suggestFingering: boolean;
   /** Measured input latency (ms) subtracted from every note/pedal timing. */
