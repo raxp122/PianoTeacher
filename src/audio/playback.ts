@@ -2,6 +2,7 @@ import { midi } from '../input/midi';
 import type { SongNote } from '../songs/types';
 import { settings } from '../state/settings';
 import { synth } from './synth';
+import { APP_CHANNEL, appChannel } from './pianoVoices';
 
 function targets() {
   const target = settings.get().playbackTarget;
@@ -15,7 +16,7 @@ export function playSongNote(n: SongNote, speed: number, delaySec = 0) {
   const dur = n.duration / speed;
   const { app, piano } = targets();
   if (app) synth.playHeld(n.pitch, n.velocity, dur, `auto:${n.pitch}`, delaySec);
-  if (piano) midi.send(n.pitch, n.velocity, dur * 1000, 0, delaySec * 1000);
+  if (piano) midi.send(n.pitch, n.velocity, dur * 1000, appChannel(), delaySec * 1000);
 }
 
 /**
@@ -26,12 +27,15 @@ export function playSongNote(n: SongNote, speed: number, delaySec = 0) {
 export function autoPedal(down: boolean) {
   const { app } = targets();
   if (app || settings.get().echoInput) synth.setSustain(down);
-  if (midi.hasOutput) midi.sendCC(64, down ? 127 : 0);
+  if (midi.hasOutput) {
+    midi.sendCC(64, down ? 127 : 0);
+    if (appChannel() === APP_CHANNEL) midi.sendCC(64, down ? 127 : 0, APP_CHANNEL);
+  }
 }
 
 export function silenceAll() {
   synth.allOff();
   synth.setSustain(false);
-  if (midi.hasOutput) midi.sendCC(64, 0);
+  if (midi.hasOutput) { midi.sendCC(64, 0); midi.sendCC(64, 0, APP_CHANNEL); }
   midi.allNotesOff();
 }

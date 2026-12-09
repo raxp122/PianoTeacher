@@ -1,3 +1,4 @@
+import { resetVoiceCache } from './audio/pianoVoices';
 import { DictationTrainer } from './ui/DictationTrainer';
 import { useEffect, useState } from 'react';
 import { endPathFlow } from './ui/pathFlow';
@@ -56,7 +57,7 @@ function useServices() {
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
   }, []);
-  useEffect(() => midi.setOutput(s.midiOutputId), [s.midiOutputId]);
+  useEffect(() => { midi.setOutput(s.midiOutputId); resetVoiceCache(); }, [s.midiOutputId]);
   useEffect(() => synth.setVolume(s.volume), [s.volume]);
   useEffect(
     () => mic.setConfig({ mode: s.micMode, sensitivity: s.micSensitivity, latencyMs: s.micLatencyMs }),

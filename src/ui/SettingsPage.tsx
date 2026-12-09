@@ -1,3 +1,4 @@
+import { PianoVoicePicker } from './PianoVoicePicker';
 import { synth } from '../audio/synth';
 import { FEATURES } from '../features';
 import { useT } from '../i18n';
@@ -99,6 +100,8 @@ export function SettingsPage() {
             onPointerUp={() => synth.play(67, 90, 0.4, 'vol-test')} />
         </Row>
       </div>
+
+      <PianoVoicePicker />
 
       <h2>{t('computerKeyboard')}</h2>
       <p className="muted small" style={{ marginTop: 0 }}>{t('computerKeyboardHelp')}</p>
