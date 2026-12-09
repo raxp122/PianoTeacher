@@ -1,3 +1,4 @@
+import { TodayBar, TodayPage } from './ui/today';
 import { resetVoiceCache } from './audio/pianoVoices';
 import { DictationTrainer } from './ui/DictationTrainer';
 import { useEffect, useState } from 'react';
@@ -144,6 +145,7 @@ export function App() {
         <MidiChip />
         <ProfileMenu />
       </header>
+      <TodayBar />
       <main className="page">
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}
         {route.startsWith('play/') && <Player songId={decodeURIComponent(route.slice(5))} back={() => go('library')} />}
@@ -160,6 +162,7 @@ export function App() {
         {route === 'exercises/ear-chords' && <TheoryTrainer key={route} kind="chords" forceMode="ear" back={() => go('exercises')} />}
         {route.startsWith('editor/') && <Editor key={route} songId={decodeURIComponent(route.slice(7))} go={go} />}
         {route === 'path' && <PathPage go={go} />}
+        {route === 'today' && <TodayPage />}
         {route === 'progress' && <Progress open={(id) => go(`play/${encodeURIComponent(id)}`)} />}
         {route === 'free' && <FreePlay />}
         {route === 'settings' && <SettingsPage />}

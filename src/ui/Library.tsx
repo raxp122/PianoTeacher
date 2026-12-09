@@ -1,3 +1,4 @@
+import { TodayCard } from './today';
 import { useDifficulty } from '../state/difficulty';
 import { useRef, useState } from 'react';
 import { useT } from '../i18n';
@@ -104,6 +105,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
         <button className="btn" onClick={() => edit('new')}>✎ {t('editorNew')}</button>
       </div>
 
+      <TodayCard />
       <ReviewSection open={open} />
 
       {imported && imported.length === 0 && <><h2>{t('yourSongs')}</h2><p className="muted small">{t('noImported')}</p></>}
