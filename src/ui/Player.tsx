@@ -1,3 +1,4 @@
+import { coachTips, type Tip } from '../practice/coach';
 import { estimateDifficulty } from '../songs/difficulty';
 import { ARRANGE_KINDS, type ArrangeKind } from '../songs/arrange';
 import { midi } from '../input/midi';
@@ -96,6 +97,27 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
   const [arrKind, setArrKind] = useState<ArrangeKind>('melodyChords');
   const [arrBusy, setArrBusy] = useState(false);
+  const handName = (h: 'L' | 'R') => (h === 'L' ? t('coachLeft') : t('coachRight'));
+  const barsText = (b: number[] = []) => b.map((x) => x + 1).join(', ');
+  const tipText = (tip: Tip) => t(`coach_${tip.id}` as 'coach_hesitate')
+    .replace('{hand}', tip.hand ? handName(tip.hand) : '')
+    .replace('{ms}', String(tip.ms ?? ''))
+    .replace('{bars}', barsText(tip.bars));
+  const actionText = (tip: Tip) => {
+    const a = tip.action!;
+    if (a.kind === 'loop') return a.end - a.start > 1 ? `⟲ ${t('bars')} ${a.start + 1}–${a.end}` : `⟲ ${t('bar')} ${a.start + 1}`;
+    if (a.kind === 'hand') return t('coachHandAlone').replace('{hand}', handName(a.hand));
+    return t('coachSlower');
+  };
+  const applyTip = (tip: Tip) => {
+    const a = tip.action!;
+    setSummary(null);
+    if (a.kind === 'loop') set({ loop: { start: a.start, end: a.end } });
+    else if (a.kind === 'hand') set({ hands: a.hand });
+    else set({ speed: Math.max(engine.opts.minSpeed, Math.round((engine.opts.speed - 0.1) * 100) / 100) });
+    engine.start();
+    rerender();
+  };
   const diff = useMemo(() => (parseSightId(song.id) || parseTechId(song.id) ? null : estimateDifficulty(song)), [song]);
   // Versions made by the arranger: after a great run, propose the next (harder) one.
   const arrInfo = useMemo(() => {
@@ -585,6 +607,23 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               {summary.accuracy < 0.7 && !parseSightId(song.id) && !parseTechId(song.id) && (
                 <p className="small">{t('arrTooHard')} <button className="btn small" disabled={arrBusy} onClick={() => void makeEasier('melodyChords')}>{t('arrMelodyChords')}</button> <button className="btn small ghost" disabled={arrBusy} onClick={() => void makeEasier('melody')}>{t('arrMelody')}</button></p>
               )}
+              {summary.mode !== 'listen' && (() => {
+                const tips = coachTips(song, summary.take, { mode: summary.mode, hands: o.hands });
+                if (!tips.length) return null;
+                return (
+                  <div className="coach">
+                    <div className="small"><b>🎓 {t('coachTitle')}</b></div>
+                    <ul>
+                      {tips.map((tip, k) => (
+                        <li key={k} className="small">
+                          <span>{tipText(tip)}</span>
+                          {tip.action && <button className="btn small" onClick={() => applyTip(tip)}>{actionText(tip)}</button>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
               {reviewAdded > 0 && <p className="small muted">{t('reviewAdded').replace('{n}', String(reviewAdded))}</p>}
               {pathCur && pathCur.step.kind === 'song' && pathCur.step.songId === song.id && (
                 <p className="small" style={{ color: pathCur.done ? 'var(--ok)' : undefined }}>
