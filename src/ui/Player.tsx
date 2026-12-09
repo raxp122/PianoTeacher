@@ -1,3 +1,4 @@
+import { estimateDifficulty } from '../songs/difficulty';
 import { ARRANGE_KINDS, type ArrangeKind } from '../songs/arrange';
 import { midi } from '../input/midi';
 import { VoiceSelect } from './PianoVoicePicker';
@@ -91,10 +92,19 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
   const [arrKind, setArrKind] = useState<ArrangeKind>('melodyChords');
   const [arrBusy, setArrBusy] = useState(false);
-  const makeEasier = async (kind: ArrangeKind = arrKind) => {
+  const diff = useMemo(() => (parseSightId(song.id) || parseTechId(song.id) ? null : estimateDifficulty(song)), [song]);
+  // Versions made by the arranger: after a great run, propose the next (harder) one.
+  const arrInfo = useMemo(() => {
+    const m = /^arr-(melody|melodyBass|melodyChords|simplified)-(.+)$/.exec(song.id);
+    if (!m) return null;
+    const order: (ArrangeKind | 'original')[] = ['melody', 'melodyBass', 'melodyChords', 'simplified', 'original'];
+    return { src: m[2], next: order[order.indexOf(m[1] as ArrangeKind) + 1] };
+  }, [song.id]);
+  const makeEasier = async (kind: ArrangeKind = arrKind, srcId = song.id) => {
     setArrBusy(true);
     try {
-      const id = await createArrangement(song.id, kind, `${displayTitle(song.title, s.lang)} · ${t(ARR_LABEL[kind])}`);
+      const src = srcId === song.id ? song.title : (await getStored(srcId))?.title ?? song.title.split(' · ')[0];
+      const id = await createArrangement(srcId, kind, `${displayTitle(src, s.lang)} · ${t(ARR_LABEL[kind])}`);
       silenceAll();
       setShowOpts(false);
       setSummary(null);
@@ -506,6 +516,15 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               <Row label={<>{t('hitWindow')} <b>±{o.hitWindowMs} ms</b></>}>
                 <input type="range" min={80} max={400} step={20} value={o.hitWindowMs} onChange={(e) => set({ hitWindowMs: Number(e.target.value) })} />
               </Row>
+              {diff && (
+                <Row label={<>{t('difficulty')} <b>{diff.level}/5</b></>} help={t('difficultyHelp')}>
+                  <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {diff.hardest.slice(0, 4).map((b) => (
+                      <button key={b} className="btn small" title={t('hardestBars')} onClick={() => { setShowOpts(false); set({ loop: { start: b, end: b + 1 } }); seekBar(b); }}>{t('bar')} {b + 1}</button>
+                    ))}
+                  </span>
+                </Row>
+              )}
               {!parseSightId(song.id) && !parseTechId(song.id) && (
                 <Row label={t('arrEasier')} help={t('arrHelp')}>
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -553,6 +572,11 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               )}
               {worstBars.length > 0 && (
                 <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
+              )}
+              {arrInfo && summary.accuracy >= 0.95 && (
+                <p className="small">{t('arrNextLevel')} {arrInfo.next === 'original'
+                  ? <button className="btn small primary" onClick={() => { silenceAll(); setSummary(null); location.hash = `#/play/${encodeURIComponent(arrInfo.src)}`; }}>{t('arrOriginal')} ▶</button>
+                  : <button className="btn small primary" disabled={arrBusy} onClick={() => void makeEasier(arrInfo.next as ArrangeKind, arrInfo.src)}>{t(ARR_LABEL[arrInfo.next as ArrangeKind])} ▶</button>}</p>
               )}
               {summary.accuracy < 0.7 && !parseSightId(song.id) && !parseTechId(song.id) && (
                 <p className="small">{t('arrTooHard')} <button className="btn small" disabled={arrBusy} onClick={() => void makeEasier('melodyChords')}>{t('arrMelodyChords')}</button> <button className="btn small ghost" disabled={arrBusy} onClick={() => void makeEasier('melody')}>{t('arrMelody')}</button></p>
