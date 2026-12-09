@@ -106,7 +106,8 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - Engraved score for MusicXML/MIDI (OpenSheetMusicDisplay or VexFlow): beams, rests, ties, dynamics, page or horizontal scroll, cursor that follows you in wait/rhythm mode, coloured hits/misses.
 - Tap a bar on the score to loop it; print / export PDF and MusicXML.
 - ✅ Step 1: "Sheet music" page (player options → Open score). OpenSheetMusicDisplay loaded on demand; original MusicXML when imported, otherwise generated from the notes (sixteenth grid, two staves, rests, ties, beat-aware splits, estimated key). Zoom, print / PDF, MusicXML export.
-- Next: cursor that follows playback, coloured hits/misses, tap a bar to loop.
+- ✅ Step 2: third player view "Sheet music" (view button cycles falling notes → scrolling staff → engraved score). Cursor follows the song in every mode, the page scrolls to the current line, played notes turn green (late: amber, missed: red), tap a bar to jump there, double-tap to loop it (looped bars are shaded). Keyboard strip below.
+- Next: dynamics/articulation from MusicXML in the generated score, page-turn mode for tablets.
 
 ## Fase 13 — Accordi e accompagnamento ⏳ (priority: medium)
 *Competitors: Simply Piano and Skoove have whole "chords" courses and play-along with a band; Playground Sessions does pop accompaniment.*

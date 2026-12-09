@@ -16,6 +16,8 @@ import { getKeyboardBases, setKeyboardBase, setKeyboardResolver } from '../input
 import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practice/engine';
 import { FallingNotesScene } from '../practice/scene';
 import { SheetScene } from '../practice/sheet';
+import { EngravedScore } from './EngravedScore';
+import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
 import { createArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
@@ -407,6 +409,11 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   });
 
   const sheet = useMemo(() => new SheetScene(engine), [engine]);
+  const view = s.playerView;
+  const scoreXml = useMemo(() => {
+    if (view !== 'score') return '';
+    return stored?.musicxml && !stored.editorDoc ? stored.musicxml : songToMusicXml(song);
+  }, [view, song, stored]);
   const range = useMemo(() => songRange(song), [song]);
   const o = engine.opts;
   const curBar = barAt(song, Math.max(0, engine.time));
@@ -449,9 +456,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
           <b>{Math.round(o.speed * 100)}%</b>
         </div>
         <button className="btn icon" title={t('viewToggle')} aria-label={t('viewToggle')}
-          onClick={() => settings.set({ playerView: s.playerView === 'sheet' ? 'falling' : 'sheet' })}
-          style={s.playerView === 'sheet' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
-          {s.playerView === 'sheet' ? '▥' : '𝄞'}
+          onClick={() => settings.set({ playerView: view === 'falling' ? 'sheet' : view === 'sheet' ? 'score' : 'falling' })}
+          style={view !== 'falling' ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>
+          {view === 'falling' ? '▥' : view === 'sheet' ? '𝄞' : '🎼'}
         </button>
         <button className="btn icon" aria-pressed={o.metronome !== 'off'} title={t('metronome')} aria-label={t('metronome')}
           onClick={() => set({ metronome: o.metronome === 'off' ? 'beat' : 'off' })}
@@ -578,7 +585,17 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         {!statusText && !engine.playing && !summary && (
           <div className="status"><span className="chip">{o.mode === 'listen' ? t('modeListenHelp') : t('startByPlaying')}</span></div>
         )}
-        <Stage range={range} scene={s.playerView === 'sheet' ? sheet : scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={s.playerView === 'sheet' ? 0.22 : 0.28} />
+        {view === 'score' ? (
+          <div className="escore-wrap">
+            <EngravedScore song={song} engine={engine} xml={scoreXml} onSeekBar={seekBar}
+              onLoopBar={(b) => { set({ loop: { start: b, end: b + 1 } }); seekBar(b); }} />
+            <div className="escore-keys">
+              <Stage range={range} scene={scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={1} />
+            </div>
+          </div>
+        ) : (
+          <Stage range={range} scene={view === 'sheet' ? sheet : scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={view === 'sheet' ? 0.22 : 0.28} />
+        )}
         {FEATURES.mic && <MicHeard />}
         {summary && (
           <div className="overlay">

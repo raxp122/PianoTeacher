@@ -406,3 +406,13 @@ input[type='range'] { accent-color: var(--accent); }
   html, body, .app, .page { background: #fff !important; height: auto !important; overflow: visible !important; }
   .score-sheet { margin: 0; padding: 0; border-radius: 0; overflow: visible; }
 }
+
+/* Engraved score inside the player */
+.escore-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.escore { flex: 1; min-height: 0; overflow: auto; background: #fff; color: #000; }
+.escore-page { position: relative; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.escore-layer { position: absolute; inset: 0; pointer-events: none; }
+.escore-loop { position: absolute; background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 4px; }
+.escore-cursor { position: absolute; left: 0; top: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 80%, transparent); pointer-events: none; will-change: transform; }
+.escore-msg { padding: 16px; }
+.escore-keys { height: clamp(80px, 16vh, 130px); flex: none; display: flex; }
