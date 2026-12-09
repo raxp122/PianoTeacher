@@ -71,3 +71,65 @@ Each phase ships as small PRs, each one usable and deployed to GitHub Pages.
 - ✅ Full **backup export/import** (JSON: settings, progress, uploaded songs, recordings).
 - ✅ Profiles: each with its own songs, recordings, progress, path and settings (namespaced storage + one IndexedDB per profile); switch, create, rename, delete from the avatar menu; backup exports the active profile.
 - ✅ PWA: installable (Chrome: install icon in the address bar; iPad: Share → Add to Home Screen), works offline after the first visit.
+
+---
+
+# Roadmap 2 — what competitors have and we don't (Dec 2026)
+
+Compared with Simply Piano, Skoove, flowkey, Playground Sessions, Piano Marvel, Synthesia, Yousician/Pianote and Melodics.
+What PianoTeacher already does as well or better: wait/rhythm modes with hand split and auto other hand, A-B loop and adaptive tempo,
+MIDI/MusicXML import + editor, falling notes and sheet, automatic fingering, **hand-span adaptation** (nobody else has it),
+pedal training, theory/ear/rhythm/sight-reading generators, guided path, spaced review, offline and free.
+The gaps below are ordered by value for an adult beginner with a digital piano over USB MIDI.
+
+## Fase 9 — Brani alla tua portata ⏳ (priority: high)
+*Competitors: flowkey and Simply Piano offer each song in several arrangements (easy → pro). We import any MIDI, but the hard ones end up "for later".*
+- **Automatic arranger**: from any song, generate easier versions — *melody only*, *melody + root notes*, *melody + block chords*, *simplified original* (thin chords to what the hand can reach, drop inner voices and ornaments, octave doublings, fast repeated notes; quantise awkward rhythms). Each version is a normal song (re-editable in the editor).
+- **Difficulty estimate** per song (notes/second, hand span, polyphony, leaps, accidentals, hand independence) shown as level 1–5 on the card, and "which bars make it hard".
+- Suggested next level: when you reach 95% on a version, propose the next one.
+
+## Fase 10 — Il tuo allenamento di oggi ⏳ (priority: high)
+*Competitors: Simply Piano "workouts", Skoove/Yousician daily plans, Melodics daily goals.*
+- **Daily session** generator (10 / 20 / 30 min): warm-up (scale or five-finger pattern in the song's key) → passages due for review → current song (with the right hands/speed) → 1 short theory/ear exercise. One "Start" button, automatic hand-over between activities, recap at the end.
+- **Daily goal** (minutes or activities), weekly view, gentle reminders (PWA notification, opt-in).
+- Light gamification: milestones (first two-handed song, 7-day streak, 100 passages reviewed…), no points inflation.
+
+## Fase 11 — Coach dopo ogni esecuzione ⏳ (priority: high)
+*Competitors: Skoove/Simply Piano "AI feedback", Piano Marvel per-note scoring, Synthesia per-hand grades.*
+- **Specific tips** from the run instead of only %: "left hand is late by ~80 ms", "you rush bars 5–6", "uneven quavers", "notes cut short (no legato)", "too loud in the left hand", "pedal changed late". Rule-based on data the engine already has (timing, durations, velocity, pedal) per hand and per bar.
+- **Take vs original**: each run recorded; piano-roll overlay of what you played over the score (early/late, short/long, wrong), replay your take or the original.
+- Per-song **progress curve** (accuracy and speed over the days).
+
+## Fase 12 — Spartito vero ⏳ (priority: medium-high)
+*Competitors: flowkey and Piano Marvel show real engraved notation synced to playback.*
+- Engraved score for MusicXML/MIDI (OpenSheetMusicDisplay or VexFlow): beams, rests, ties, dynamics, page or horizontal scroll, cursor that follows you in wait/rhythm mode, coloured hits/misses.
+- Tap a bar on the score to loop it; print / export PDF and MusicXML.
+
+## Fase 13 — Accordi e accompagnamento ⏳ (priority: medium)
+*Competitors: Simply Piano and Skoove have whole "chords" courses and play-along with a band; Playground Sessions does pop accompaniment.*
+- **Chord symbols** detected on any song (per bar) and shown above the notes.
+- **Lead-sheet mode**: right hand plays the melody, left hand plays the chord with a chosen pattern (block, broken, alberti, pop 1-5-8); exercises for the main progressions (I–V–vi–IV, ii–V–I, 12-bar blues) in all keys.
+- **Backing track**: drums/bass from the song's chords and tempo while you play (app sound or piano via MIDI).
+- Chord course added to the guided path.
+
+## Fase 14 — Lettura e orecchio, livello successivo ⏳ (priority: medium)
+*Competitors: Piano Marvel's standardised sight-reading test (SASR); EarMaster-style ear courses.*
+- **Sight-reading test** with a numeric level (increasing difficulty until accuracy drops; repeatable monthly, history chart).
+- Ear training: **rhythm dictation**, chord **progressions** by ear (I–IV–V–vi), **play by ear** (the app plays a known melody, you find it), sing-back free.
+- Note reading against the clock (games) and key-signature drills from the circle of fifths.
+
+## Fase 15 — Tecnica e creatività ⏳ (priority: medium-low)
+*Competitors: Pianote/Playground video lessons on posture and technique; Melodics/Yousician fun modes.*
+- Short illustrated lessons: posture, hand shape, wrist, thumb-under, pedal technique, practising slowly (added to the path).
+- Generated **finger exercises** (Hanon/Czerny-style patterns in every key, hands separate/together, adaptive tempo).
+- **Improvisation** over a backing: scale/blues notes highlighted on the keyboard, "call and response" with the app.
+
+## Fase 16 — Piattaforma ⏳ (priority: when needed)
+- **iPad/iPhone**: Safari has no Web MIDI, which is why competitors are native apps → native wrapper (Capacitor) with the same code, or a recommended Web MIDI browser.
+- **Sync across devices** (optional account or a file in your cloud drive), share a recording or progress report with a teacher.
+- **Import from audio** (mp3 → notes with an on-device transcription model) — research.
+- Microphone for acoustic pianos (paused, see Fase 4).
+- Accessibility: full keyboard navigation, high-contrast and colour-blind-safe palettes.
+
+### Order of work
+1. Fase 9 (arranger + difficulty) → 2. Fase 10 (daily session) → 3. Fase 11 (coach + take vs original) → 4. Fase 12 (engraved score) → 5. Fase 13 → 6. Fase 14 → 7. Fase 15 → Fase 16 on demand.
