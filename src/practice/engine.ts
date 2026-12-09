@@ -89,7 +89,27 @@ export interface Step {
   bar: number;
 }
 
+/** What you actually played in a run (for the coach). */
+export interface TakeHit {
+  /** Song note index. */
+  i: number;
+  /** Song time (s) when it was played / released. */
+  at: number;
+  end: number | null;
+  /** Timing error in real ms (rhythm mode only). */
+  offMs: number | null;
+  vel: number | null;
+}
+export interface Take {
+  hits: TakeHit[];
+  wrong: { pitch: number; bar: number }[];
+  /** How long the song waited for you (wait mode), per step. */
+  waits: { bar: number; ms: number }[];
+}
+
 export interface RunSummary {
+  take: Take;
+  mode: 'wait' | 'rhythm' | 'listen';
   hits: number;
   missed: number;
   wrong: number;
@@ -156,6 +176,8 @@ export class PracticeEngine {
   private pressed = new Map<number, number>();
   /** Wrong keys pressed and still held down (wait mode). */
   private wrongHeld = new Set<number>();
+  /** When the song started waiting for you (performance.now ms). */
+  private waitStart: number | null = null;
   /** Last accepted step, so a wrong key arriving right after can undo it. */
   private lastAccept: { at: number; stepIdx: number; prev: [number, number][] } | null = null;
   private stats = this.emptyStats();
@@ -207,6 +229,7 @@ export class PracticeEngine {
     return {
       hits: 0, missed: 0, wrong: 0, timing: [] as number[], errorsByBar: {} as Record<number, number>,
       pedalOk: 0, pedalMissed: 0, dyn: [] as number[],
+      take: { hits: [], wrong: [], waits: [] } as Take,
     };
   }
 
@@ -252,6 +275,7 @@ export class PracticeEngine {
     this.time = t;
     this.lastAccept = null;
     this.waiting = false;
+    this.waitStart = null;
     this.rewindTo = null;
     this.pressed.clear();
     const notes = this.song.notes;
@@ -373,6 +397,7 @@ export class PracticeEngine {
       if (s && next >= s.time + grace) {
         // The note didn't come in time: stop, then glide back to it.
         next = s.time + grace;
+        if (!this.waiting) this.waitStart = performance.now();
         this.waiting = true;
         if (grace > 0) this.rewindTo = s.time;
       }
@@ -528,6 +553,7 @@ export class PracticeEngine {
       nextSpeed = Math.round(Math.min(this.opts.maxSpeed, Math.max(this.opts.minSpeed, nextSpeed)) * 100) / 100;
     }
     return {
+      take: this.stats.take, mode: this.opts.mode,
       hits, missed, wrong, accuracy,
       timingMs: timing.length ? timing.reduce((a, b) => a + Math.abs(b), 0) / timing.length : null,
       speed: this.opts.speed,
@@ -560,6 +586,11 @@ export class PracticeEngine {
   /** Feed a key release (wait mode tracks wrong keys still held). */
   noteOff(pitch: number) {
     this.wrongHeld.delete(pitch);
+    const hits = this.stats.take.hits;
+    for (let k = hits.length - 1; k >= 0 && k >= hits.length - 24; k--) {
+      const h = hits[k];
+      if (h.end === null && this.song.notes[h.i].pitch === pitch) { h.end = Math.max(h.at, this.time); break; }
+    }
   }
 
   /** Feed a key press. `now` is performance.now() in ms. */
@@ -588,7 +619,10 @@ export class PracticeEngine {
           for (const i of pendingIdx) {
             if (this.results[i] === R.Missed) this.results[i] = R.Late;
             else { this.results[i] = R.Hit; this.stats.hits++; }
+            this.stats.take.hits.push({ i, at: this.time, end: null, offMs: null, vel: velocity ?? null });
           }
+          if (this.waiting && this.waitStart !== null) this.stats.take.waits.push({ bar: s.bar, ms: Math.min(20000, performance.now() - this.waitStart) });
+          this.waitStart = null;
           if (velocity !== undefined) this.checkDynamics(pendingIdx, velocity);
           // No jump: when played early or slightly late the song just keeps flowing.
           this.stepIdx++;
@@ -618,6 +652,7 @@ export class PracticeEngine {
           if (this.results[i] === R.Hit) this.stats.hits--;
           this.results[i] = r;
         }
+        this.stats.take.hits = this.stats.take.hits.filter((h) => !la.prev.some(([i]) => i === h.i));
         this.stepIdx = la.stepIdx;
         this.pressed.clear();
         this.lastAccept = null;
@@ -645,7 +680,9 @@ export class PracticeEngine {
     if (best >= 0) {
       this.results[best] = R.Hit;
       this.stats.hits++;
-      this.stats.timing.push(((at - this.song.notes[best].time) / this.opts.speed) * 1000);
+      const off = ((at - this.song.notes[best].time) / this.opts.speed) * 1000;
+      this.stats.timing.push(off);
+      this.stats.take.hits.push({ i: best, at, end: null, offMs: off, vel: velocity ?? null });
       if (velocity !== undefined) this.checkDynamics([best], velocity);
       this.events.onChange?.();
     } else {
@@ -663,6 +700,7 @@ export class PracticeEngine {
 
   private wrongNote(pitch: number, now: number, bar: number) {
     this.stats.wrong++;
+    this.stats.take.wrong.push({ pitch, bar });
     this.addBarError(bar);
     this.lastWrong = { pitch, at: now };
     this.events.onChange?.();
