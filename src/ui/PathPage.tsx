@@ -34,6 +34,7 @@ export function PathPage({ go }: { go: (r: string) => void }) {
       return `${t('readingTitle')} · ${clef} · ${t('readingLedger').toLowerCase()} ${s.ledger}${s.anyOctave ? ` · ${t('readingAnyOctave').toLowerCase()}` : ''} · ${pct}`;
     }
     if (s.kind === 'keys') return `${t('exKeys')} · ${t('keysQuiz')}${s.minor ? ` · ${t('keysAlsoMinor').toLowerCase()}` : ''} · ${pct}`;
+    if (s.kind === 'dictation') return `${t('exDictation')} · ${t('exLevel').toLowerCase()} ${s.level} · ${pct}`;
     if (s.kind === 'rhythm') return `${t('exRhythm')} · ${t('exLevel').toLowerCase()} ${s.level} · ${pct}`;
     if (s.kind === 'sight') return `${t('exSight')} · ${t('exLevel').toLowerCase()} ${s.level} · ${s.hands === 'B' ? t('handBoth') : s.hands === 'L' ? t('handLeft') : t('handRight')} · ${s.mode === 'wait' ? t('modeWait') : t('modeRhythm')} · ${pct}`;
     const what = s.what === 'intervals' ? t('exIntervals') : t('exChords');

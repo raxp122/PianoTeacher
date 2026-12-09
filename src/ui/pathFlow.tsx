@@ -1,3 +1,4 @@
+import { dictationStore } from './DictationTrainer';
 import { useSyncExternalStore } from 'react';
 import { allSteps, stepReps, type Step } from '../path/curriculum';
 import { pathProgress } from '../path/progress';
@@ -80,6 +81,9 @@ export function launchStep(step: Step, go: (r: string) => void) {
   } else if (step.kind === 'rhythm') {
     rhythmPrefs.set({ level: step.level });
     go('exercises/rhythm');
+  } else if (step.kind === 'dictation') {
+    dictationStore.set({ level: step.level });
+    go('exercises/dictation');
   } else if (step.kind === 'sight') {
     sightPrefs.set({ level: step.level, hands: step.hands });
     openNewSight(go, { ...sightPrefs.get(), level: step.level, hands: step.hands });

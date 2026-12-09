@@ -1,3 +1,4 @@
+import { DictationTrainer } from './ui/DictationTrainer';
 import { useEffect, useState } from 'react';
 import { endPathFlow } from './ui/pathFlow';
 import { synth } from './audio/synth';
@@ -150,6 +151,7 @@ export function App() {
         {route === 'exercises/keys' && <KeysPage go={go} />}
         {route === 'exercises/sight' && <SightPage go={go} />}
         {route === 'exercises/rhythm' && <RhythmTrainer back={() => go('exercises')} />}
+        {route === 'exercises/dictation' && <DictationTrainer back={() => go('exercises')} />}
         {route === 'exercises/reading' && <ReadingTrainer back={() => go('exercises')} />}
         {route === 'exercises/intervals' && <TheoryTrainer key={route} kind="intervals" back={() => go('exercises')} />}
         {route === 'exercises/chords' && <TheoryTrainer key={route} kind="chords" back={() => go('exercises')} />}
