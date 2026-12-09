@@ -75,7 +75,8 @@ describe('wait mode', () => {
     e.start();
     run(e, 2);
     e.noteOn(60, now);
-    expect(played).toEqual([48]);
+    // C3 sounded on time, and again together with your late C4.
+    expect(played).toEqual([48, 48]);
   });
 
   it('does not sound the other hand when muted', () => {
@@ -355,14 +356,14 @@ describe('auto hand timing', () => {
     expect(delays.some((d) => d > 0)).toBe(true);
   });
 
-  it('does not hold the accompaniment on the pending step for long', () => {
+  it('keeps the accompaniment going until the song really stops', () => {
     const played: number[] = [];
-    const e = new PracticeEngine(s2, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 2000 }, { onAutoNote: (n) => played.push(n.pitch) });
+    const e = new PracticeEngine(s2, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, flowMs: 350 }, { onAutoNote: (n) => played.push(n.pitch) });
     e.start();
     e.noteOn(60, now);
     run(e, 2.5); // user never plays E4 at t=2
     expect(played).toContain(52); // E3 at t=2 sounded anyway
-    expect(played).not.toContain(53); // F3 at t=3 still waits
+    expect(played).not.toContain(53); // F3 at t=3 waits: the song stopped at 2.35
   });
 
   it('an early press does not flush intermediate auto notes at once', () => {
@@ -374,5 +375,67 @@ describe('auto hand timing', () => {
     e.noteOff(60);
     e.noteOn(64, now); // early by 0.5 beats
     expect(played).not.toContain(53);
+  });
+});
+
+describe('auto hand in dense passages (wait mode)', () => {
+  // Right hand (yours): quarters; left hand (app): sixteenths, at 120 bpm.
+  const dense = buildSong({
+    id: 'd', title: 'd', level: 1, bpm: 120, time: [4, 4],
+    R: ['C5/q D5 E5 F5 | G5 F5 E5 D5'],
+    L: ['C3/s D3 E3 F3 G3 F3 E3 D3 C3 D3 E3 F3 G3 F3 E3 D3 | C3/s D3 E3 F3 G3 F3 E3 D3 C3 D3 E3 F3 G3 F3 E3 D3'],
+  });
+  const userNotes = dense.notes.filter((n) => n.hand === 'R');
+
+  /** Play your part `offsetSec` from the score; return when each app note will sound (s). */
+  function play(offsetSec: number, opts: Partial<ReturnType<typeof defaultOptions>> = {}) {
+    const sounds: { t: number; songT: number }[] = [];
+    const e = new PracticeEngine(dense, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, metronome: 'off', ...opts }, {
+      onAutoNote: (n, _s, d) => sounds.push({ t: now / 1000 + d, songT: n.time }),
+    });
+    e.start();
+    const t0 = now;
+    let k = 0;
+    for (let step = 0; step < 500 && !e.finished; step++) {
+      while (k < userNotes.length && now - t0 >= (userNotes[k].time + offsetSec) * 1000) {
+        e.noteOn(userNotes[k].pitch, now);
+        e.noteOff(userNotes[k].pitch);
+        k++;
+      }
+      now += 10;
+      e.update(0.01);
+    }
+    return { sounds, t0: t0 / 1000 };
+  }
+
+  for (const [name, off] of [['on time', 0], ['slightly early', -0.08], ['early', -0.25], ['slightly late', 0.12], ['late', 0.28]] as const) {
+    it(`plays the app's notes in time when you are ${name}`, () => {
+      const { sounds, t0 } = play(off);
+      expect(sounds).toHaveLength(32);
+      for (const x of sounds) expect(Math.abs(x.t - t0 - x.songT)).toBeLessThan(0.03);
+    });
+  }
+
+  it('stops when your note is really missing and plays what belongs to it when you come back', () => {
+    const sounds: { t: number; songT: number }[] = [];
+    const e = new PracticeEngine(dense, { ...defaultOptions(), speed: 1, hands: 'R', leadIn: 0, metronome: 'off', flowMs: 300 }, {
+      onAutoNote: (n, _s, d) => sounds.push({ t: now / 1000 + d, songT: n.time }),
+    });
+    e.start();
+    e.noteOn(72, now); e.noteOff(72);
+    for (let i = 0; i < 150; i++) { now += 10; e.update(0.01); } // D5 at 0.5 never comes for 1.5 s
+    expect(e.waiting).toBe(true);
+    const before = sounds.length;
+    expect(Math.max(...sounds.map((x) => x.songT))).toBeLessThanOrEqual(0.8 + 1e-6); // nothing past the stop
+    const tAccept = now / 1000;
+    e.noteOn(74, now); e.noteOff(74);
+    // The app's note at 0.5 sounds again together with yours, the rest follows in time.
+    const again = sounds.slice(before);
+    expect(again[0].songT).toBeCloseTo(0.5, 5);
+    expect(again[0].t).toBeCloseTo(tAccept, 2);
+    for (let i = 0; i < 60; i++) { now += 10; e.update(0.01); }
+    const after = sounds.slice(before).filter((x) => x.songT > 0.5 && x.songT < 1);
+    expect(after.map((x) => x.songT)).toEqual([0.625, 0.75, 0.875]);
+    after.forEach((x) => expect(Math.abs(x.t - tAccept - (x.songT - 0.5))).toBeLessThan(0.03));
   });
 });

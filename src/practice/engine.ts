@@ -5,8 +5,8 @@ export type HandSel = 'both' | 'L' | 'R';
 
 /** Real seconds of look-ahead for scheduling the app's notes and clicks. */
 const LOOKAHEAD = 0.12;
-/** Max real seconds the accompaniment on your note waits for you (wait mode). */
-const HOLD_MAX = 0.15;
+/** App notes this close to your note (song s) sound again with it when the song waited for you. */
+const WITH_STEP = 0.03;
 
 /** Pedal changes this close after a note (song seconds) go with it in Wait mode. */
 const PEDAL_CATCH = 0.2;
@@ -397,7 +397,12 @@ export class PracticeEngine {
       if (s && next >= s.time + grace) {
         // The note didn't come in time: stop, then glide back to it.
         next = s.time + grace;
-        if (!this.waiting) this.waitStart = performance.now();
+        if (!this.waiting) {
+          this.waitStart = performance.now();
+          // The song stops: what the app played past your note will be
+          // played again, in time, once you play it.
+          this.rewindAuto(s.time);
+        }
         this.waiting = true;
         if (grace > 0) this.rewindTo = s.time;
       }
@@ -426,8 +431,11 @@ export class PracticeEngine {
     // Notes and clicks are scheduled a little ahead on the audio clock, so
     // they come out evenly whatever the frame rate.
     const ahead = next + LOOKAHEAD * o.speed;
-    this.playAuto(next, ahead);
-    this.tickBeats(next, ahead);
+    // (When the song has just stopped for you, everything up to here is already scheduled.)
+    if (!(o.mode === 'wait' && this.waiting)) {
+      this.playAuto(next, ahead);
+      this.tickBeats(next, ahead);
+    }
     this.tickPedal(next);
 
     this.time = next;
@@ -443,11 +451,11 @@ export class PracticeEngine {
   private playAuto(base: number, upTo: number) {
     const o = this.opts;
     const notes = this.song.notes;
-    // In wait mode the accompaniment keeps time, but what falls on the note
-    // you have to play waits a moment (HOLD_MAX) so you sound together.
-    const s = o.mode === 'wait' ? this.steps[this.stepIdx] : undefined;
-    const hold = s ? s.time + Math.min((Math.max(0, o.flowMs) / 1000), HOLD_MAX) * o.speed : Infinity;
-    while (this.autoIdx < notes.length && notes[this.autoIdx].time <= upTo && notes[this.autoIdx].time < hold - 1e-6) {
+    // In wait mode the accompaniment keeps its own time while you play,
+    // late or early: it only stops where the song would stop for a missing
+    // note (nothing is scheduled past that point).
+    upTo = Math.min(upTo, this.stopPoint());
+    while (this.autoIdx < notes.length && notes[this.autoIdx].time <= upTo) {
       const i = this.autoIdx++;
       const n = notes[i];
       if (this.isActive(n)) continue;
@@ -457,12 +465,39 @@ export class PracticeEngine {
     }
   }
 
+  /** Song time where the song would stop for your next note (wait mode). */
+  private stopPoint(): number {
+    const o = this.opts;
+    const s = o.mode === 'wait' ? this.steps[this.stepIdx] : undefined;
+    return s ? s.time + (Math.max(0, o.flowMs) / 1000) * o.speed : Infinity;
+  }
+
+  /** Forget the app's notes and clicks after song time `t` (they'll be played again from there). */
+  private rewindAuto(t: number) {
+    const notes = this.song.notes;
+    while (this.autoIdx > 0 && notes[this.autoIdx - 1].time > t + 1e-6) this.autoIdx--;
+    this.lastBeat = Math.min(this.lastBeat, t);
+  }
+
+  /** Sound the app's notes that go with your note at song time `t` (after a stop). */
+  private replayWithStep(t: number) {
+    const o = this.opts;
+    if (o.otherHand !== 'auto') return;
+    const notes = this.song.notes;
+    for (let i = 0; i < notes.length && notes[i].time <= t + WITH_STEP; i++) {
+      const n = notes[i];
+      if (n.time < t - WITH_STEP || this.isActive(n)) continue;
+      this.events.onAutoNote?.(n, o.speed, 0);
+    }
+    // Everything up to here has now been played.
+    while (this.autoIdx < notes.length && notes[this.autoIdx].time <= t + WITH_STEP) this.autoIdx++;
+  }
+
   private tickBeats(base: number, upTo: number) {
     const m = this.opts.metronome;
     if (m === 'off') return;
-    // In wait mode don't click past the note you have to play.
-    const s = this.opts.mode === 'wait' && !this.waiting ? this.steps[this.stepIdx] : undefined;
-    if (s) upTo = Math.min(upTo, Math.max(base, s.time));
+    // In wait mode don't click past where the song would stop.
+    upTo = Math.min(upTo, this.stopPoint());
     const emit = (b: Beat) => {
       if (b.time > this.lastBeat && b.time <= upTo) {
         if (b.level < 2 || m === 'sub') this.events.onBeat?.(b, Math.max(0, (b.time - base) / this.opts.speed));
@@ -615,6 +650,7 @@ export class PracticeEngine {
             this.events.onChange?.();
             return;
           }
+          const wasWaiting = this.waiting;
           this.lastAccept = { at: now, stepIdx: this.stepIdx, prev: pendingIdx.map((i) => [i, this.results[i]]) };
           for (const i of pendingIdx) {
             if (this.results[i] === R.Missed) this.results[i] = R.Late;
@@ -632,8 +668,9 @@ export class PracticeEngine {
           // The app's pedal follows your note right away (lift and press
           // again), so a bass you play early and let go is still held.
           this.flushAutoPedal(s.time + PEDAL_CATCH * this.opts.speed);
-          // What the app plays with this note sounds now if you're on time or
-          // late; if you're early the accompaniment keeps its own time.
+          // If the song had stopped for you, what the app plays with this
+          // note sounds again now, together with it; the rest follows in time.
+          if (wasWaiting) this.replayWithStep(s.time);
           this.playAuto(this.time, this.time + LOOKAHEAD * this.opts.speed);
         }
         this.events.onChange?.();
