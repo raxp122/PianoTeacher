@@ -445,7 +445,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
           options={[['L', <span key="l" style={{ color: 'var(--left)' }}>{s.lang === 'it' ? 'Sx' : 'L'}</span>], ['both', t('handBoth')], ['R', <span key="r" style={{ color: 'var(--accent)' }}>{s.lang === 'it' ? 'Dx' : 'R'}</span>]]} />
         <div className="speed" title={t('speed')}>
           <span className="muted small hide-sm">{t('speed')}</span>
-          <input type="range" min={0.25} max={1.5} step={0.05} value={o.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
+          <input type="range" aria-label={t('speed')} min={0.25} max={1.5} step={0.05} value={o.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
           <b>{Math.round(o.speed * 100)}%</b>
         </div>
         <button className="btn icon" title={t('viewToggle')} aria-label={t('viewToggle')}

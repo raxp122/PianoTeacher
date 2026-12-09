@@ -90,13 +90,16 @@ function useServices() {
 function MidiChip() {
   const t = useT();
   const m = useMidi();
-  if (m.status === 'unsupported' || !m.supported)
-    return <span className="chip warn" title={t('midiUnsupportedHelp')}><span className="dot" />{t('midiUnsupported')}</span>;
-  if (m.status === 'denied') return <span className="chip warn"><span className="dot" />{t('midiDenied')}</span>;
+  // On phones only the coloured dot is shown; the text stays in the tooltip and for screen readers.
+  const chip = (cls: string, text: string, title = text) => (
+    <span className={`chip midi-chip ${cls}`} title={title} aria-label={text} role="status"><span className="dot" /><span className="chip-text">{text}</span></span>
+  );
+  if (m.status === 'unsupported' || !m.supported) return chip('warn', t('midiUnsupported'), t('midiUnsupportedHelp'));
+  if (m.status === 'denied') return chip('warn', t('midiDenied'));
   if (m.status !== 'ready')
     return <button className="btn" onClick={() => void midi.connect()}>{t('midiConnect')}</button>;
-  if (m.inputs.length === 0) return <span className="chip"><span className="dot" />{t('midiNoDevice')}</span>;
-  return <span className="chip on" title={m.inputs.map((i) => i.name).join(', ')}><span className="dot" />{t('midiConnected')}</span>;
+  if (m.inputs.length === 0) return chip('', t('midiNoDevice'));
+  return chip('on', t('midiConnected'), m.inputs.map((i) => i.name).join(', '));
 }
 
 function MicButton() {

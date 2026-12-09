@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 export function Seg<T extends string | number>({ value, options, onChange }: {
   value: T;
@@ -24,10 +24,17 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function Row({ label, help, children }: { label: ReactNode; help?: ReactNode; children: ReactNode }) {
+  // The controls are named by the row's label (sliders and selects have no text of their own).
+  const id = useId();
+  const ctl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ctl.current?.querySelectorAll('input:not([aria-label]):not([aria-labelledby]), select:not([aria-label]):not([aria-labelledby])')
+      .forEach((el) => el.setAttribute('aria-labelledby', id));
+  });
   return (
     <div className="row">
-      <div className="label">{label}{help && <small>{help}</small>}</div>
-      {children}
+      <div className="label"><span id={id}>{label}</span>{help && <small>{help}</small>}</div>
+      <div className="row-ctl" ref={ctl} role="group" aria-labelledby={id}>{children}</div>
     </div>
   );
 }
