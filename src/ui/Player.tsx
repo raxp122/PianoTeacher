@@ -33,7 +33,7 @@ import { builtinSongs } from '../songs/library';
 import { parseTechId, techId } from '../songs/technique';
 import { TrackEditor } from './TrackEditor';
 import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP_ACC } from '../practice/review';
-import { activeReview, reviewStore, setActiveReview } from '../state/review';
+import { activeReview, reviewStore, setActiveReview, useReviewNonce } from '../state/review';
 
 const ARR_LABEL = { melody: 'arrMelody', melodyBass: 'arrMelodyBass', melodyChords: 'arrMelodyChords', simplified: 'arrSimplified' } as const;
 
@@ -55,7 +55,11 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
     return () => { alive = false; };
   }, [songId, version]);
   // A review lasts while this song stays open: opening it again later from the library is normal practice.
-  useEffect(() => () => setActiveReview(null), [songId]);
+  useEffect(() => () => {
+    const id = activeReview();
+    if (id && reviewStore.get().cards[id]?.songId === songId) setActiveReview(null);
+  }, [songId]);
+  const reviewNonce = useReviewNonce();
 
   const { suggestFingering, adaptHands, reachL, reachR } = settings.use();
   const fit = useMemo(() => (song && adaptHands ? fitHands(song, { L: reachL, R: reachR }) : null), [song, adaptHands, reachL, reachR]);
@@ -67,7 +71,7 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
   if (song === undefined || shown === undefined) return <div className="container muted">{t('loading')}</div>;
   if (song === null) return <div className="container"><p>{t('notFound')}</p><button className="btn" onClick={back}>← {t('back')}</button></div>;
   return (
-    <PlayerInner key={`${song.id}:${version}:${suggestFingering}:${fit?.moved ?? -1}:${fit?.tooWide.length ?? -1}`} song={shown!} fit={fit} stored={stored} back={back}
+    <PlayerInner key={`${song.id}:${version}:${reviewNonce}:${suggestFingering}:${fit?.moved ?? -1}:${fit?.tooWide.length ?? -1}`} song={shown!} fit={fit} stored={stored} back={back}
       onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }} />
   );
 }

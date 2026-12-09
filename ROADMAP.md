@@ -89,9 +89,9 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - ✅ **Difficulty estimate** (level dots on the library cards, "Difficulty n/5" with the hardest bars in the player options — tap one to loop it): per bar from attacks per second, notes per chord, hand span, leaps, black keys and hand independence; the song's level is the average of its hardest quarter of bars. Was planned as: per song (notes/second, hand span, polyphony, leaps, accidentals, hand independence) shown as level 1–5 on the card, and "which bars make it hard".
 - ✅ Suggested next level: at 95% on an arranged version the summary proposes the next one (melody → melody + bass → melody + chords → simplified → original).
 
-## Fase 10 — Il tuo allenamento di oggi ⏳ (priority: high)
+## Fase 10 — Il tuo allenamento di oggi 🚧 (priority: high)
 *Competitors: Simply Piano "workouts", Skoove/Yousician daily plans, Melodics daily goals.*
-- **Daily session** generator (10 / 20 / 30 min): warm-up (scale or five-finger pattern in the song's key) → passages due for review → current song (with the right hands/speed) → 1 short theory/ear exercise. One "Start" button, automatic hand-over between activities, recap at the end.
+- ✅ **Today's practice** (card at the top of the library → page with 10/20/30 min): warm-up scale in the key of the song you're learning (Krumhansl key finding), passages due for review (looped), the current song (last played in *Learning*, else the next guided-path step), dictation and sight-reading for longer sessions; a bar at the top shows the activity, its timer and *Next*; minutes played today vs. the goal. Was planned as: **Daily session** generator (10 / 20 / 30 min): warm-up (scale or five-finger pattern in the song's key) → passages due for review → current song (with the right hands/speed) → 1 short theory/ear exercise. One "Start" button, automatic hand-over between activities, recap at the end.
 - **Daily goal** (minutes or activities), weekly view, gentle reminders (PWA notification, opt-in).
 - Light gamification: milestones (first two-handed song, 7-day streak, 100 passages reviewed…), no points inflation.
 
