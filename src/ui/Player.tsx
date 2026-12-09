@@ -1,3 +1,4 @@
+import { ARRANGE_KINDS, type ArrangeKind } from '../songs/arrange';
 import { midi } from '../input/midi';
 import { VoiceSelect } from './PianoVoicePicker';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { FallingNotesScene } from '../practice/scene';
 import { SheetScene } from '../practice/sheet';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
-import { getStored, loadSong, updateImported, type StoredSong } from '../state/library';
+import { createArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
@@ -32,6 +33,8 @@ import { parseTechId, techId } from '../songs/technique';
 import { TrackEditor } from './TrackEditor';
 import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP_ACC } from '../practice/review';
 import { activeReview, reviewStore, setActiveReview } from '../state/review';
+
+const ARR_LABEL = { melody: 'arrMelody', melodyBass: 'arrMelodyBass', melodyChords: 'arrMelodyChords', simplified: 'arrSimplified' } as const;
 
 function displayTitle(title: string, lang: 'it' | 'en') {
   const p = title.split(' / ');
@@ -86,6 +89,18 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [optsLeft, setOptsLeft] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
+  const [arrKind, setArrKind] = useState<ArrangeKind>('melodyChords');
+  const [arrBusy, setArrBusy] = useState(false);
+  const makeEasier = async (kind: ArrangeKind = arrKind) => {
+    setArrBusy(true);
+    try {
+      const id = await createArrangement(song.id, kind, `${displayTitle(song.title, s.lang)} · ${t(ARR_LABEL[kind])}`);
+      silenceAll();
+      setShowOpts(false);
+      setSummary(null);
+      if (id) location.hash = `#/play/${encodeURIComponent(id)}`;
+    } finally { setArrBusy(false); }
+  };
   const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const flash = (text: string, tone: 'ok' | 'warn') => setFeedback({ text, tone });
 
@@ -491,6 +506,16 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               <Row label={<>{t('hitWindow')} <b>±{o.hitWindowMs} ms</b></>}>
                 <input type="range" min={80} max={400} step={20} value={o.hitWindowMs} onChange={(e) => set({ hitWindowMs: Number(e.target.value) })} />
               </Row>
+              {!parseSightId(song.id) && !parseTechId(song.id) && (
+                <Row label={t('arrEasier')} help={t('arrHelp')}>
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <select className="shelf-move" value={arrKind} aria-label={t('arrEasier')} onChange={(e) => setArrKind(e.target.value as ArrangeKind)}>
+                      {ARRANGE_KINDS.map((k) => <option key={k} value={k}>{t(ARR_LABEL[k])}</option>)}
+                    </select>
+                    <button className="btn small primary" disabled={arrBusy} onClick={() => void makeEasier()}>{t('arrCreate')}</button>
+                  </span>
+                </Row>
+              )}
               <div className="row muted small">{t('shortcuts')}</div>
             </div>
           )}
@@ -528,6 +553,9 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               )}
               {worstBars.length > 0 && (
                 <p className="small">{t('hardBars')}: <b>{worstBars.map((b) => b + 1).join(', ')}</b></p>
+              )}
+              {summary.accuracy < 0.7 && !parseSightId(song.id) && !parseTechId(song.id) && (
+                <p className="small">{t('arrTooHard')} <button className="btn small" disabled={arrBusy} onClick={() => void makeEasier('melodyChords')}>{t('arrMelodyChords')}</button> <button className="btn small ghost" disabled={arrBusy} onClick={() => void makeEasier('melody')}>{t('arrMelody')}</button></p>
               )}
               {reviewAdded > 0 && <p className="small muted">{t('reviewAdded').replace('{n}', String(reviewAdded))}</p>}
               {pathCur && pathCur.step.kind === 'song' && pathCur.step.songId === song.id && (
