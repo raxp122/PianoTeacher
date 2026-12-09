@@ -1,3 +1,4 @@
+import { useDifficulty } from '../state/difficulty';
 import { useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { deleteImported, importMidiFile, SHELVES, shelfOf, updateImported, useImportedSongs, type Shelf, type StoredSong } from '../state/library';
@@ -6,6 +7,17 @@ import { stars } from '../state/activity';
 import { Stars } from './Progress';
 import { RecordingsList } from './RecordingsList';
 import { ReviewSection } from './ReviewSection';
+
+function LevelDots({ id, version }: { id: string; version: number }) {
+  const t = useT();
+  const d = useDifficulty(id, version);
+  if (!d) return null;
+  return (
+    <span className="level" title={`${t('difficulty')} ${d.level}/5`} aria-label={`${t('difficulty')} ${d.level}/5`}>
+      {[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= d.level ? 'on' : ''} />)}
+    </span>
+  );
+}
 
 const SHELF_KEY = { learning: 'shelfLearning', learned: 'shelfLearned', future: 'shelfFuture' } as const;
 const SHELF_SUB = { learning: 'shelfLearningSub', learned: 'shelfLearnedSub', future: 'shelfFutureSub' } as const;
@@ -23,6 +35,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
     <div key={s.id} className="song-card" onClick={() => open(s.id)} role="button" tabIndex={0}>
       <div className="song-title">{s.title}</div>
       <div className="song-meta">
+        <LevelDots id={s.id} version={s.addedAt + (s.data?.byteLength ?? 0) + (s.musicxml?.length ?? 0)} />
         <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
         {best(s.id)}
       </div>
