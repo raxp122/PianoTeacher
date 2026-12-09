@@ -105,6 +105,11 @@ class MidiManager {
     this.output()?.send([0xb0 | channel, controller, value]);
   }
 
+  /** Select a voice on the piano (MIDI program change). */
+  programChange(program: number, channel = 0) {
+    this.output()?.send([0xc0 | channel, Math.max(0, Math.min(127, program))]);
+  }
+
   allNotesOff() {
     const out = this.output();
     if (!out) return;

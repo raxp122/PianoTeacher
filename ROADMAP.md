@@ -131,9 +131,10 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - Microphone for acoustic pianos (paused, see Fase 4).
 - Accessibility: full keyboard navigation, high-contrast and colour-blind-safe palettes.
 
-## Fase 17 — Il piano come strumento dell'app ⏳ (priority: high, cheap)
+## Fase 17 — Il piano come strumento dell'app 🚧 (priority: high, cheap)
 *What the Yamaha P-70 can do over MIDI and nobody uses in a learning app. From the owner's manual: it receives on all 16 channels at once (multi-timbral, "ALL" receive mode), switches voice on program change (per channel, without changing the panel voice), and has Local Control on/off. Its own voices: grand pianos, electric pianos, harpsichord, vibraphone, organs, strings, bass (exact program numbers to be checked with the voice test below). No drums and no General MIDI set, so drums stay in the app.*
-- **Voice test & map** (Settings → Devices): the app plays a phrase with each program number on the piano, you confirm which voice it is; saved per output device. Also checks whether the piano answers volume (CC7) and reverb (CC91).
+- ✅ **Voices from the app** (Settings → Piano sounds, and in the player options): the app's parts (accompaniment, other hand, listen mode) play on MIDI channel 2 with a chosen piano voice (program change, GM numbers) and their own volume (CC7); sustain follows on both channels; "Try the voices" buttons play an arpeggio with each voice; *same as panel* keeps channel 1 as before.
+- ⏳ **Voice map**: the app plays a phrase with each program number on the piano, you confirm which voice it is; saved per output device. Also checks whether the piano answers volume (CC7) and reverb (CC91).
 - **Sound picker**: choose the piano's voice from the app for the song and for the accompaniment, e.g. Bach on harpsichord, accompaniment hand on strings or bass, a duet "teacher" part on vibraphone. Volume balance per part (CC7), so the app's hand is softer than yours.
 - **Mini band through the piano's speakers**: backing track (Fase 13) split over channels — bass on the Bass voice, pad on Strings/Organ — plus drums from the app.
 - **App in the middle (Local Control off)**: the keys go only to the app, which sends them back to the piano. This makes possible:

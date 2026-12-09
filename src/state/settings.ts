@@ -15,6 +15,10 @@ export interface Settings {
   /** Where song playback / accompaniment is sounded. */
   playbackTarget: 'app' | 'piano' | 'both';
   midiOutputId: string | null;
+  /** Piano voice for the app's parts (MIDI program; -1 = panel voice). */
+  pianoVoice: number;
+  /** Volume of the app's parts on the piano (CC7, 0..127). */
+  pianoVoiceVol: number;
   showKeyLabels: boolean;
   volume: number;
   micMode: 'mono' | 'poly';
@@ -49,6 +53,8 @@ export const settings = createStore<Settings>('pt.settings', {
   echoInput: false,
   playbackTarget: 'app',
   midiOutputId: null,
+  pianoVoice: -1,
+  pianoVoiceVol: 100,
   showKeyLabels: true,
   volume: 0.6,
   micMode: 'poly',

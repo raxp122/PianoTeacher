@@ -364,3 +364,4 @@ input[type='range'] { accent-color: var(--accent); }
 .review-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .review-box details { margin-top: 10px; }
 .review-box details ul { margin-top: 6px; }
+.voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

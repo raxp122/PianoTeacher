@@ -1,3 +1,5 @@
+import { midi } from '../input/midi';
+import { VoiceSelect } from './PianoVoicePicker';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { autoPedal, playSongNote, silenceAll } from '../audio/playback';
 import { synth } from '../audio/synth';
@@ -448,6 +450,11 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                   }}
                   options={[['auto', t('pedalAutoOpt')], ['you', t('pedalYouOpt')], ['off', t('pedalOffOpt')]]} />
               </Row>
+              {midi.hasOutput && s.playbackTarget !== 'app' && (
+                <Row label={t('pianoVoice')}>
+                  <VoiceSelect compact />
+                </Row>
+              )}
               <Row label={t('dynamics')} help={t('dynamicsHelp')}>
                 <Switch checked={o.dynamics} onChange={(v) => set({ dynamics: v })} />
               </Row>
