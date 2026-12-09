@@ -131,5 +131,19 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - Microphone for acoustic pianos (paused, see Fase 4).
 - Accessibility: full keyboard navigation, high-contrast and colour-blind-safe palettes.
 
+## Fase 17 — Il piano come strumento dell'app ⏳ (priority: high, cheap)
+*What the Yamaha P-70 can do over MIDI and nobody uses in a learning app. From the owner's manual: it receives on all 16 channels at once (multi-timbral, "ALL" receive mode), switches voice on program change (per channel, without changing the panel voice), and has Local Control on/off. Its own voices: grand pianos, electric pianos, harpsichord, vibraphone, organs, strings, bass (exact program numbers to be checked with the voice test below). No drums and no General MIDI set, so drums stay in the app.*
+- **Voice test & map** (Settings → Devices): the app plays a phrase with each program number on the piano, you confirm which voice it is; saved per output device. Also checks whether the piano answers volume (CC7) and reverb (CC91).
+- **Sound picker**: choose the piano's voice from the app for the song and for the accompaniment, e.g. Bach on harpsichord, accompaniment hand on strings or bass, a duet "teacher" part on vibraphone. Volume balance per part (CC7), so the app's hand is softer than yours.
+- **Mini band through the piano's speakers**: backing track (Fase 13) split over channels — bass on the Bass voice, pad on Strings/Organ — plus drums from the app.
+- **App in the middle (Local Control off)**: the keys go only to the app, which sends them back to the piano. This makes possible:
+  - *split and layer* of your own playing (left hand bass, right hand piano; piano + strings);
+  - *mistake-proof performance*: wrong notes are not sounded (confidence while learning, performance mode);
+  - *easy play*: any key plays the next note of the melody, at the dynamics you press (rhythm and expression without fingering);
+  - *transpose*, *octave doubling*, *one-finger chords* and an *arpeggiator* for accompaniment practice;
+  - Local Control is switched off by MIDI if the piano accepts it (CC122), otherwise the app shows the panel steps; it is always restored when you leave.
+- **Piano as a remote**: the sustain pedal as a page-turn / loop control (e.g. pedal held 2 s = restart the passage), alongside the existing key gestures.
+- When no piano output is connected: a better app sound (sampled grand piano, a few other instruments) so the same features work with headphones on the tablet.
+
 ### Order of work
-1. Fase 9 (arranger + difficulty) → 2. Fase 10 (daily session) → 3. Fase 11 (coach + take vs original) → 4. Fase 12 (engraved score) → 5. Fase 13 → 6. Fase 14 → 7. Fase 15 → Fase 16 on demand.
+1. Fase 17 voice test + sound picker (small, uses the piano you already have) → 2. Fase 9 (arranger + difficulty) → 3. Fase 10 (daily session) → 4. Fase 17 "app in the middle" modes → 5. Fase 11 (coach + take vs original) → 6. Fase 12 (engraved score) → 7. Fase 13 → 8. Fase 14 → 9. Fase 15 → Fase 16 on demand.
