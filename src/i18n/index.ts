@@ -140,6 +140,8 @@ const dict = {
   reviewSub: { it: 'Passaggi dei tuoi brani dove hai sbagliato: tornano a intervalli crescenti (1, 3, 7, 14, 30 giorni) finché li suoni puliti. Ognuno va suonato in loop {m} volte con almeno il 90%.', en: 'Passages of your songs where you made mistakes: they come back at growing intervals (1, 3, 7, 14, 30 days) until you play them cleanly. Loop each one {m} times at 90% or more.' },
   reviewToday: { it: 'Da ripassare oggi', en: 'To review today' },
   reviewNone: { it: 'Niente da ripassare oggi.', en: 'Nothing to review today.' },
+  reviewShowAll: { it: 'Mostra tutti ({n})', en: 'Show all ({n})' },
+  reviewShowLess: { it: 'Mostra meno', en: 'Show fewer' },
   reviewUpcoming: { it: 'In programma', en: 'Scheduled' },
   reviewNext: { it: 'prossimo ripasso', en: 'next review' },
   reviewClean: { it: 'puliti {n}/{m}', en: 'clean {n}/{m}' },

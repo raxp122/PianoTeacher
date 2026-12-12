@@ -106,7 +106,6 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       </div>
 
       <TodayCard />
-      <ReviewSection open={open} />
 
       {imported && imported.length === 0 && <><h2>{t('yourSongs')}</h2><p className="muted small">{t('noImported')}</p></>}
       {imported && imported.length > 0 && SHELVES.map((sh) => {
@@ -123,6 +122,8 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
           </section>
         );
       })}
+
+      <ReviewSection open={open} />
 
       <h2>{t('recordings')}</h2>
       <RecordingsList open={open} />
