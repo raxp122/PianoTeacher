@@ -2,7 +2,6 @@ import { ProgressChart } from './ProgressChart';
 import { TakeView } from './TakeView';
 import { coachTips, type Tip } from '../practice/coach';
 import { estimateDifficulty } from '../songs/difficulty';
-import { ARRANGE_KINDS, type ArrangeKind } from '../songs/arrange';
 import { midi } from '../input/midi';
 import { VoiceSelect } from './PianoVoicePicker';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -20,7 +19,7 @@ import { EngravedScore } from './EngravedScore';
 import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
-import { createArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
+import { arrangementLevel, arrangementSource, createLevelArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun, songHistory } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
@@ -41,7 +40,7 @@ import { TrackEditor } from './TrackEditor';
 import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP_ACC } from '../practice/review';
 import { activeReview, reviewStore, setActiveReview, useReviewNonce } from '../state/review';
 
-const ARR_LABEL = { melody: 'arrMelody', melodyBass: 'arrMelodyBass', melodyChords: 'arrMelodyChords', simplified: 'arrSimplified' } as const;
+const ARR_DESC = ['arrLevel1', 'arrLevel2', 'arrLevel3', 'arrLevel4', 'arrLevel5'] as const;
 
 export function Player({ songId, back }: { songId: string; back: () => void }) {
   const t = useT();
@@ -95,7 +94,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
   const [optsLeft, setOptsLeft] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
-  const [arrKind, setArrKind] = useState<ArrangeKind>('melodyChords');
+  const [arrLevel, setArrLevel] = useState<number | null>(null);
   const [arrBusy, setArrBusy] = useState(false);
   const [showTake, setShowTake] = useState(false);
   const history = songHistory.use()[song.id] ?? [];
@@ -121,18 +120,24 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
     rerender();
   };
   const diff = useMemo(() => (parseSightId(song.id) || parseTechId(song.id) ? null : estimateDifficulty(song)), [song]);
-  // Versions made by the arranger: after a great run, propose the next (harder) one.
+  // Arrangements: after a great run propose the next level (then the original), after a bad one an easier level.
   const arrInfo = useMemo(() => {
-    const m = /^arr-(melody|melodyBass|melodyChords|simplified)-(.+)$/.exec(song.id);
-    if (!m) return null;
-    const order: (ArrangeKind | 'original')[] = ['melody', 'melodyBass', 'melodyChords', 'simplified', 'original'];
-    return { src: m[2], next: order[order.indexOf(m[1] as ArrangeKind) + 1] };
+    const src = arrangementSource(song.id);
+    if (src === song.id) return null;
+    const lvl = arrangementLevel(song.id);
+    // Versions from the older arranger count as level 2–4.
+    const legacy: Record<string, number> = { melody: 1, melodyBass: 2, melodyChords: 3, simplified: 4 };
+    const cur = lvl ?? legacy[/^arr-([a-zA-Z]+)-/.exec(song.id)?.[1] ?? ''] ?? 3;
+    return { src, level: cur, next: cur >= 5 ? 'original' as const : cur + 1 };
   }, [song.id]);
-  const makeEasier = async (kind: ArrangeKind = arrKind, srcId = song.id) => {
+  const suggestLevel = arrInfo ? Math.max(1, arrInfo.level - 1) : Math.max(1, Math.min(4, (diff?.level ?? 3) - 1));
+  const chosenLevel = arrLevel ?? suggestLevel;
+  const makeLevel = async (level: number) => {
     setArrBusy(true);
     try {
-      const src = srcId === song.id ? song.title : (await getStored(srcId))?.title ?? song.title.split(' · ')[0];
-      const id = await createArrangement(srcId, kind, `${displayTitle(src, s.lang)} · ${t(ARR_LABEL[kind])}`);
+      const srcId = arrangementSource(song.id);
+      const srcTitle = srcId === song.id ? song.title : (await getStored(srcId))?.title ?? song.title.split(' · ')[0];
+      const id = await createLevelArrangement(srcId, level, `${displayTitle(srcTitle, s.lang)} · ${t('arrLevelName')} ${level}`, s.reachL);
       silenceAll();
       setShowOpts(false);
       setSummary(null);
@@ -559,14 +564,15 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                 </Row>
               )}
               {!parseSightId(song.id) && !parseTechId(song.id) && (
-                <Row label={t('arrEasier')} help={t('arrHelp')}>
-                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <select className="shelf-move" value={arrKind} aria-label={t('arrEasier')} onChange={(e) => setArrKind(e.target.value as ArrangeKind)}>
-                      {ARRANGE_KINDS.map((k) => <option key={k} value={k}>{t(ARR_LABEL[k])}</option>)}
-                    </select>
-                    <button className="btn small primary" disabled={arrBusy} onClick={() => void makeEasier()}>{t('arrCreate')}</button>
+                <Row label={t('arrTitle')} help={t('arrLevelHelp')}>
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <Seg value={chosenLevel} onChange={(v) => setArrLevel(v)} options={[1, 2, 3, 4, 5].map((l) => [l, String(l)] as [number, string])} />
+                    <button className="btn small primary" disabled={arrBusy} onClick={() => void makeLevel(chosenLevel)}>{t('arrCreate')}</button>
                   </span>
                 </Row>
+              )}
+              {!parseSightId(song.id) && !parseTechId(song.id) && (
+                <div className="row muted small"><span><b>{t('arrLevelName')} {chosenLevel}</b>: {t(ARR_DESC[chosenLevel - 1])}</span></div>
               )}
               <Row label={t('scoreView')} help={t('scoreHelp')}>
                 <button className="btn small" onClick={() => { location.hash = `#/score/${encodeURIComponent(song.id)}`; }}>𝄞 {t('scoreOpen')}</button>
@@ -622,10 +628,10 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               {arrInfo && summary.accuracy >= 0.95 && (
                 <p className="small">{t('arrNextLevel')} {arrInfo.next === 'original'
                   ? <button className="btn small primary" onClick={() => { silenceAll(); setSummary(null); location.hash = `#/play/${encodeURIComponent(arrInfo.src)}`; }}>{t('arrOriginal')} ▶</button>
-                  : <button className="btn small primary" disabled={arrBusy} onClick={() => void makeEasier(arrInfo.next as ArrangeKind, arrInfo.src)}>{t(ARR_LABEL[arrInfo.next as ArrangeKind])} ▶</button>}</p>
+                  : <button className="btn small primary" disabled={arrBusy} onClick={() => void makeLevel(arrInfo.next as number)}>{t('arrLevelName')} {arrInfo.next} ▶</button>}</p>
               )}
-              {summary.accuracy < 0.7 && !parseSightId(song.id) && !parseTechId(song.id) && (
-                <p className="small">{t('arrTooHard')} <button className="btn small" disabled={arrBusy} onClick={() => void makeEasier('melodyChords')}>{t('arrMelodyChords')}</button> <button className="btn small ghost" disabled={arrBusy} onClick={() => void makeEasier('melody')}>{t('arrMelody')}</button></p>
+              {summary.accuracy < 0.7 && !parseSightId(song.id) && !parseTechId(song.id) && !(arrInfo && arrInfo.level <= 1) && (
+                <p className="small">{t('arrTooHard')} <button className="btn small" disabled={arrBusy} onClick={() => void makeLevel(suggestLevel)}>{t('arrLevelName')} {suggestLevel}</button>{suggestLevel > 1 && <> <button className="btn small ghost" disabled={arrBusy} onClick={() => void makeLevel(1)}>{t('arrLevelName')} 1</button></>}</p>
               )}
               {summary.mode !== 'listen' && (() => {
                 const tips = coachTips(song, summary.take, { mode: summary.mode, hands: o.hands });
