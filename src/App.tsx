@@ -1,6 +1,7 @@
 import { TodayBar, TodayPage } from './ui/today';
 import { resetVoiceCache } from './audio/pianoVoices';
 import { thru } from './audio/thru';
+import { MilestoneToast } from './ui/Milestones';
 import { DictationTrainer } from './ui/DictationTrainer';
 import { useEffect, useState } from 'react';
 import { endPathFlow } from './ui/pathFlow';
@@ -168,6 +169,7 @@ export function App() {
         <ProfileMenu />
       </header>
       <TodayBar />
+      <MilestoneToast />
       <main className="page">
         {route === 'library' && <Library open={(id) => go(`play/${encodeURIComponent(id)}`)} edit={(id) => go(`editor/${encodeURIComponent(id)}`)} />}
         {route.startsWith('score/') && <ScorePage key={route} songId={decodeURIComponent(route.slice(6))} back={() => go(`play/${route.slice(6)}`)} />}

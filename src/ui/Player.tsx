@@ -17,6 +17,7 @@ import { FallingNotesScene } from '../practice/scene';
 import { SheetScene } from '../practice/sheet';
 import { EngravedScore } from './EngravedScore';
 import { thru } from '../audio/thru';
+import { noteReviewDone, noteTwoHands } from '../state/milestones';
 import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
@@ -189,6 +190,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
       silenceAll();
       if (engine.opts.mode === 'listen') return;
       recordRun(song.id, sum, true);
+      if (engine.opts.hands === 'both' && sum.accuracy >= 0.8 && song.notes.some((n) => n.hand === 'L') && song.notes.some((n) => n.hand === 'R')) noteTwoHands(song.id);
       const sp = parseSightId(song.id);
       if (sp) {
         emitDone({ kind: 'sight', level: sp.level, hands: sp.hands, mode: engine.opts.mode, accuracy: sum.accuracy });
@@ -219,6 +221,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         if (r.clean >= REVIEW_PASSES) {
           const res = finishReview(reviewStore.get().cards, r.id, r.slipped, Date.now());
           reviewStore.set({ cards: res.cards });
+          noteReviewDone();
           review.current = null;
           setActiveReview(null);
           setReviewInfo(null);

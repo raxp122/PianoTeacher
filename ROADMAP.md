@@ -90,11 +90,12 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - ✅ **Difficulty estimate** (level dots on the library cards, "Difficulty n/5" with the hardest bars in the player options — tap one to loop it): per bar from attacks per second, notes per chord, hand span, leaps, black keys and hand independence; the song's level is the average of its hardest quarter of bars. Was planned as: per song (notes/second, hand span, polyphony, leaps, accidentals, hand independence) shown as level 1–5 on the card, and "which bars make it hard".
 - ✅ Suggested next level: at 95% on an arranged version the summary proposes the next one (melody → melody + bass → melody + chords → simplified → original).
 
-## Fase 10 — Il tuo allenamento di oggi 🚧 (priority: high)
+## Fase 10 — Il tuo allenamento di oggi ✅ (priority: high)
 *Competitors: Simply Piano "workouts", Skoove/Yousician daily plans, Melodics daily goals.*
 - ✅ **Today's practice** (card at the top of the library → page with 10/20/30 min): warm-up scale in the key of the song you're learning (Krumhansl key finding), passages due for review (looped), the current song (last played in *Learning*, else the next guided-path step), dictation and sight-reading for longer sessions; a bar at the top shows the activity, its timer and *Next*; minutes played today vs. the goal. Was planned as: **Daily session** generator (10 / 20 / 30 min): warm-up (scale or five-finger pattern in the song's key) → passages due for review → current song (with the right hands/speed) → 1 short theory/ear exercise. One "Start" button, automatic hand-over between activities, recap at the end.
-- **Daily goal** (minutes or activities), weekly view, gentle reminders (PWA notification, opt-in).
-- Light gamification: milestones (first two-handed song, 7-day streak, 100 passages reviewed…), no points inflation.
+- ✅ **Daily goal**: the minutes of *Today's practice* are the daily goal, recorded per day (changing it doesn't rewrite the past). **Week view** (Monday–Sunday rings, filled with the share of the goal) on the Today page and in Progress.
+- ✅ **Milestones** (Progress → Milestones, plus a small "New milestone!" toast anywhere in the app): songs finished, two-handed songs, 3-star songs, songs on the *Learned* shelf, days in a row, goal days, hours, notes, reviews completed — a few tiers each, no points. Progress made before this update is counted silently, not announced all at once.
+- ⏳ Gentle reminders: a web app can't notify on a schedule without a push server (or the unsupported Notification Triggers API), so this waits for the native wrapper (Fase 16).
 
 ## Fase 11 — Coach dopo ogni esecuzione ✅ (priority: high)
 *Competitors: Skoove/Simply Piano "AI feedback", Piano Marvel per-note scoring, Synthesia per-hand grades.*
@@ -152,4 +153,4 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - When no piano output is connected: a better app sound (sampled grand piano, a few other instruments) so the same features work with headphones on the tablet.
 
 ### Order of work
-1. Fase 17 voice test + sound picker (small, uses the piano you already have) → 2. Fase 9 (arranger + difficulty) → 3. Fase 10 (daily session) → 4. ✅ Fase 17 "app in the middle" modes (split/layer, transpose, arpeggiator still open) → 5. Fase 11 (coach + take vs original) → 6. Fase 12 (engraved score) → 7. Fase 13 → 8. Fase 14 → 9. Fase 15 → Fase 16 on demand.
+1. Fase 17 voice test + sound picker (small, uses the piano you already have) → 2. Fase 9 (arranger + difficulty) → 3. ✅ Fase 10 (daily session, goal, milestones) → 4. ✅ Fase 17 "app in the middle" modes (split/layer, transpose, arpeggiator still open) → 5. Fase 11 (coach + take vs original) → 6. Fase 12 (engraved score) → 7. Fase 13 → 8. Fase 14 → 9. Fase 15 → Fase 16 on demand.
