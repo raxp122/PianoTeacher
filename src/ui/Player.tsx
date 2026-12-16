@@ -16,6 +16,7 @@ import { PracticeEngine, type PracticeOptions, type RunSummary } from '../practi
 import { FallingNotesScene } from '../practice/scene';
 import { SheetScene } from '../practice/sheet';
 import { EngravedScore } from './EngravedScore';
+import { thru } from '../audio/thru';
 import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
@@ -278,7 +279,36 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
       if (count === 2) a.restart();
       else if (count >= 3) a.next();
     });
+    const isCommand = (pitch: number) => settings.get().pianoCommands && ((pitch === KEY_PLAY_PAUSE && cmdPlay) || (pitch === KEY_RESTART && cmdRestart));
+    // App in the middle (Local Control off): decide what each key sounds on the piano.
+    const easyOn = () => thru.active && settings.get().thruPlay === 'easy' && engine.opts.mode !== 'listen' && !actions.current.summaryOpen;
+    thru.setRoute((pitch) => {
+      const mode = settings.get().thruPlay;
+      if (engine.opts.mode === 'listen' || actions.current.summaryOpen || mode === 'normal') return [pitch];
+      if (isCommand(pitch)) return [];
+      if (mode === 'guard') return engine.guardAllows(pitch) ? [pitch] : [];
+      return engine.easyTargets();
+    });
+    // Easy play: the key you press stands for the notes it sounds.
+    const easyHeld = new Map<number, number[]>();
+    const feed = (pitch: number, age: number, velocity: number | undefined) => {
+      if (!engine.playing) {
+        if (engine.startOnNote(pitch, performance.now(), age, velocity)) { setSummary(null); setSongPlaying(true); }
+      } else engine.noteOn(pitch, performance.now(), age, velocity);
+    };
     const off = inputBus.subscribe((e) => {
+      if (e.source === 'midi' && (e.type === 'noteon' || e.type === 'noteoff') && (easyOn() || easyHeld.has(e.pitch)) && !isCommand(e.pitch)) {
+        const age = Math.max(0, performance.now() - e.time + settings.get().inputLatencyMs);
+        if (e.type === 'noteon') {
+          const targets = thru.soundedFor(e.pitch) ?? [];
+          easyHeld.set(e.pitch, targets);
+          for (const p of targets) feed(p, age, e.velocity);
+        } else {
+          for (const p of easyHeld.get(e.pitch) ?? []) engine.noteOff(p);
+          easyHeld.delete(e.pitch);
+        }
+        return;
+      }
       if (e.type === 'noteon' && e.source !== 'pointer' && settings.get().pianoCommands) {
         if (e.pitch === KEY_PLAY_PAUSE && cmdPlay) { actions.current.toggle(); return; }
         if ((e.pitch === KEY_RESTART && cmdRestart) || actions.current.summaryOpen) { taps.tap(e.pitch); return; }
@@ -294,7 +324,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
       else if (e.type === 'pedal') engine.pedal(e.down, age);
       else if (e.type === 'noteoff') engine.noteOff(e.pitch);
     });
-    return () => { cancelAnimationFrame(raf); off(); taps.cancel(); silenceAll(); setSongPlaying(false); };
+    return () => { cancelAnimationFrame(raf); off(); thru.setRoute(null); taps.cancel(); silenceAll(); setSongPlaying(false); };
   }, [engine]);
 
   // Computer keyboard: centre its 1½ octaves on the song, and let each key
@@ -537,6 +567,13 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
               <Row label={<>{t('flow')} <b>{o.flowMs} ms</b></>} help={t('flowHelp')}>
                 <input type="range" min={0} max={800} step={50} value={o.flowMs} onChange={(e) => set({ flowMs: Number(e.target.value) })} />
               </Row>
+              {s.thru && s.midiOutputId ? (
+                <Row label={t('thruPlay')} help={t('thruPlayHelp')}>
+                  <Seg value={s.thruPlay} onChange={(v) => settings.set({ thruPlay: v })} options={[['normal', t('thruNormal')], ['guard', t('thruGuard')], ['easy', t('thruEasy')]]} />
+                </Row>
+              ) : (
+                <p className="muted small" style={{ margin: '4px 0' }}>{t('thruOffHint')}</p>
+              )}
               <Row label={t('otherHand')}>
                 <Seg value={o.otherHand} onChange={(v) => set({ otherHand: v })} options={[['auto', t('otherAuto')], ['mute', t('otherMute')]]} />
               </Row>

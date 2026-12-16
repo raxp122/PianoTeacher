@@ -439,3 +439,44 @@ describe('auto hand in dense passages (wait mode)', () => {
     after.forEach((x) => expect(Math.abs(x.t - tAccept - (x.songT - 0.5))).toBeLessThan(0.03));
   });
 });
+
+describe('app in the middle helpers', () => {
+  it('easy targets are the notes of the step being waited for', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R' });
+    expect(e.easyTargets()).toEqual([60]);
+    e.start();
+    run(e, 2);
+    expect(e.easyTargets()).toEqual([60]);
+    e.noteOn(60, now); e.noteOff(60);
+    run(e, 1.5);
+    expect(e.easyTargets()).toEqual([64]);
+    run(e, 1.5); e.noteOn(64, now); e.noteOff(64); run(e, 1.5);
+    expect(e.easyTargets().sort()).toEqual([67, 72]);
+  });
+
+  it('easy targets in rhythm mode follow the nearest pending step', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R', mode: 'rhythm', leadIn: 0, countIn: false });
+    e.start();
+    run(e, 0.05);
+    expect(e.easyTargets()).toEqual([60]);
+  });
+
+  it('guard lets only expected notes sound', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), speed: 1, hands: 'R' });
+    expect(e.guardAllows(60)).toBe(true);
+    expect(e.guardAllows(61)).toBe(false);
+    e.start();
+    run(e, 2);
+    expect(e.guardAllows(60)).toBe(true);
+    expect(e.guardAllows(62)).toBe(false);
+    e.noteOn(60, now);
+    run(e, 0.2);
+    expect(e.guardAllows(60)).toBe(true); // re-striking the note just played
+  });
+
+  it('listen mode plays nothing in easy and blocks nothing in guard', () => {
+    const e = new PracticeEngine(song, { ...defaultOptions(), mode: 'listen' });
+    expect(e.easyTargets()).toEqual([]);
+    expect(e.guardAllows(61)).toBe(true);
+  });
+});

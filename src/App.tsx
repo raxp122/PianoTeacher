@@ -1,5 +1,6 @@
 import { TodayBar, TodayPage } from './ui/today';
 import { resetVoiceCache } from './audio/pianoVoices';
+import { thru } from './audio/thru';
 import { DictationTrainer } from './ui/DictationTrainer';
 import { useEffect, useState } from 'react';
 import { endPathFlow } from './ui/pathFlow';
@@ -59,7 +60,24 @@ function useServices() {
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
   }, []);
-  useEffect(() => { midi.setOutput(s.midiOutputId); resetVoiceCache(); }, [s.midiOutputId]);
+  useEffect(() => {
+    // Give the keys back to the old piano before switching output.
+    thru.disable();
+    midi.setOutput(s.midiOutputId);
+    resetVoiceCache();
+  }, [s.midiOutputId]);
+  // App in the middle: on while wanted and a piano output is there; always restored on the way out.
+  const m = useMidi();
+  useEffect(() => {
+    if (s.thru && s.midiOutputId && m.status === 'ready' && m.outputs.some((o) => o.id === s.midiOutputId)) thru.enable();
+    else thru.disable();
+  }, [s.thru, s.midiOutputId, m.status, m.outputs]);
+  useEffect(() => {
+    const restore = () => thru.disable();
+    window.addEventListener('pagehide', restore);
+    window.addEventListener('beforeunload', restore);
+    return () => { window.removeEventListener('pagehide', restore); window.removeEventListener('beforeunload', restore); restore(); };
+  }, []);
   useEffect(() => synth.setVolume(s.volume), [s.volume]);
   useEffect(
     () => mic.setConfig({ mode: s.micMode, sensitivity: s.micSensitivity, latencyMs: s.micLatencyMs }),

@@ -100,6 +100,11 @@ class MidiManager {
     out.send([0x80 | channel, pitch, 0], at + durationMs);
   }
 
+  /** Send raw bytes to the piano right away (no-op without an output). */
+  sendNow(data: number[]) {
+    this.output()?.send(data);
+  }
+
   /** Send a control change (e.g. 64 = sustain pedal) to the piano. */
   sendCC(controller: number, value: number, channel = 0) {
     this.output()?.send([0xb0 | channel, controller, value]);
