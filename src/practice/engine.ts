@@ -784,6 +784,38 @@ export class PracticeEngine {
     return out;
   }
 
+  /**
+   * Easy play: the notes any key should sound now — the first chord before starting, the chord
+   * you're waiting on (wait mode), or the nearest pending step within reach (rhythm mode).
+   */
+  easyTargets(): number[] {
+    if (this.opts.mode === 'listen') return [];
+    if (!this.playing) return this.finished ? [] : [...this.hints().keys()];
+    const pending = (st: Step) => st.idx.filter((i) => this.results[i] === R.Pending || this.results[i] === R.Missed).map((i) => this.song.notes[i].pitch);
+    if (this.opts.mode === 'wait' || this.waiting) {
+      const st = this.steps[this.stepIdx];
+      return st ? pending(st) : [];
+    }
+    const win = Math.max(0.35, this.opts.hitWindowMs / 1000) * this.opts.speed;
+    let best: Step | null = null;
+    for (let k = Math.max(0, this.stepIdx - 2); k < this.steps.length; k++) {
+      const st = this.steps[k];
+      if (st.time - this.time > win) break;
+      if (Math.abs(st.time - this.time) > win || !pending(st).length) continue;
+      if (!best || Math.abs(st.time - this.time) < Math.abs(best.time - this.time)) best = st;
+    }
+    return best ? pending(best) : [];
+  }
+
+  /** "Only right notes": may this key sound now? (Expected notes, or a note of the chord just played.) */
+  guardAllows(pitch: number): boolean {
+    if (this.opts.mode === 'listen' || this.finished) return true;
+    if (!this.playing) return this.hints().has(pitch);
+    if (this.expectedNow().includes(pitch)) return true;
+    const prev = this.steps[this.stepIdx - 1];
+    return !!prev && prev.idx.some((i) => this.song.notes[i].pitch === pitch);
+  }
+
   /** Pitches that could legitimately be played right now (for guided mic detection). */
   expectedNow(): number[] {
     if (!this.playing || this.opts.mode === 'listen') return [];

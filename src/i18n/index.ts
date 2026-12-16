@@ -29,6 +29,25 @@ const dict = {
   themeDark: { it: 'Scuro', en: 'Dark' },
   themeLight: { it: 'Chiaro', en: 'Light' },
   accent: { it: 'Colore', en: 'Color' },
+  thru: { it: 'L\'app tra tasti e suono', en: 'App between keys and sound' },
+  thruHelp: {
+    it: 'Spegne il "Local Control" del piano: i tasti non suonano più da soli, ma passano dall\'app che li rimanda al piano. Così l\'app può far suonare solo le note giuste o trasformare un tasto qualsiasi nella nota giusta. Serve un cavo MIDI con uscita scelta qui sopra. Quando chiudi l\'app il piano torna normale.',
+    en: 'Turns the piano\'s "Local Control" off: keys no longer sound by themselves, they go through the app which sends them back to the piano. The app can then sound only the right notes, or turn any key into the right note. Needs a MIDI output chosen above. Closing the app restores the piano.',
+  },
+  thruFallback: {
+    it: 'Senti le note doppie? Il piano ignora il comando: spegni Local Control dal pannello del piano. Il piano resta muto? Spegni questa opzione (o spegni e riaccendi il piano).',
+    en: 'Hearing doubled notes? The piano ignores the command: turn Local Control off from its panel. Piano stays silent? Turn this option off (or power-cycle the piano).',
+  },
+  thruNeedsOutput: { it: 'Scegli prima un\'uscita MIDI.', en: 'Choose a MIDI output first.' },
+  thruPlay: { it: 'Cosa senti quando suoni', en: 'What you hear when you play' },
+  thruPlayHelp: {
+    it: 'Normale: suona tutto. Solo note giuste: le note sbagliate restano mute. Suona facile: qualsiasi tasto suona la nota (o l\'accordo) che serve, con il tuo ritmo e la tua forza.',
+    en: 'Normal: everything sounds. Right notes only: wrong notes stay silent. Easy play: any key sounds the note (or chord) needed, with your rhythm and touch.',
+  },
+  thruNormal: { it: 'Normale', en: 'Normal' },
+  thruGuard: { it: 'Solo note giuste', en: 'Right notes only' },
+  thruEasy: { it: 'Suona facile', en: 'Easy play' },
+  thruOffHint: { it: 'Attiva "L\'app tra tasti e suono" nelle Impostazioni per far suonare solo le note giuste o suonare in modo facile.', en: 'Turn on "App between keys and sound" in Settings to sound only right notes or play the easy way.' },
   echoInput: { it: 'Suona i tasti premuti con il suono dell\'app', en: 'Sound pressed keys with the app\'s synth' },
   echoInputHelp: {
     it: 'Lascialo spento se senti già il piano (o se suona in cuffia dal piano).',

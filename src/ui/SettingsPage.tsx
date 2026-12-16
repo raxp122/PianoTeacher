@@ -43,6 +43,9 @@ export function SettingsPage() {
           </button>
         </Row>
         <LatencyCalibration />
+        <Row label={t('thru')} help={<>{t('thruHelp')}{s.thru && <><br />{t('thruFallback')}</>}{!s.midiOutputId && <><br /><b>{t('thruNeedsOutput')}</b></>}</>}>
+          <Switch checked={s.thru && !!s.midiOutputId} disabled={!s.midiOutputId} onChange={(v) => set({ thru: v })} />
+        </Row>
         <Row label={t('pianoCommands')} help={t('pianoCommandsHelp')}>
           <Switch checked={s.pianoCommands} onChange={(v) => set({ pianoCommands: v })} />
         </Row>

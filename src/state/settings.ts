@@ -43,6 +43,10 @@ export interface Settings {
   reachR: number;
   /** Move notes a hand can't reach to the other hand when it's free. */
   adaptHands: boolean;
+  /** "App in the middle": Local Control off, the app sends your keys back to the piano. */
+  thru: boolean;
+  /** With the app in the middle, in the player: every key / only right notes / any key plays the next note. */
+  thruPlay: 'normal' | 'guard' | 'easy';
 }
 
 export const settings = createStore<Settings>('pt.settings', {
@@ -70,6 +74,8 @@ export const settings = createStore<Settings>('pt.settings', {
   computerKeyLabels: 'auto',
   playerView: 'falling',
   suggestFingering: true,
+  thru: false,
+  thruPlay: 'guard',
 });
 
 // Migration: the mic now measures its own analysis delay, so the old

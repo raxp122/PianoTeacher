@@ -18,9 +18,11 @@ class InputBus {
   readonly held = new Map<number, number>();
   pedalDown = false;
 
-  subscribe(fn: Listener): () => void {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
+  /** `first`: hear events before every other listener (used by the app-in-the-middle router). */
+  subscribe(fn: Listener, opts: { first?: boolean } = {}): () => void {
+    if (opts.first) this.listeners = new Set([fn, ...this.listeners]);
+    else this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
   }
 
   emit(e: InputEvent) {
