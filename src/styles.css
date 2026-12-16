@@ -423,3 +423,35 @@ input[type='range'] { accent-color: var(--accent); }
 .escore-cursor { position: absolute; left: 0; top: 0; width: 3px; margin-left: -1px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 80%, transparent); pointer-events: none; will-change: transform; }
 .escore-msg { padding: 16px; }
 .escore-keys { height: clamp(80px, 16vh, 130px); flex: none; display: flex; }
+
+/* ---------- week strip & milestones ---------- */
+.week-strip { margin-top: 12px; display: grid; gap: 6px; }
+.week-days { display: flex; gap: 8px; }
+.week-day { display: grid; justify-items: center; gap: 2px; flex: 1; max-width: 44px; }
+.week-day small { color: var(--muted); font-size: 11px; }
+.week-day.today small { color: var(--text); font-weight: 700; }
+.week-day.future { opacity: 0.45; }
+.week-day .ring {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff;
+  background: conic-gradient(var(--ok) var(--p), var(--border) 0);
+  -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.5px); mask: radial-gradient(circle, transparent 8px, #000 8.5px);
+}
+.week-day .ring.ok { -webkit-mask: none; mask: none; background: var(--ok); }
+.ms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ms-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: grid; gap: 6px; }
+.ms-tile:not(.on) .ms-icon { filter: grayscale(1); opacity: 0.6; }
+.ms-head { display: flex; align-items: center; gap: 8px; }
+.ms-icon { font-size: 20px; line-height: 1; }
+.ms-tiers { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ms-tiers span { font-size: 11px; line-height: 16px; height: 18px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.ms-tiers span.got { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ms-toast {
+  position: fixed; z-index: 60; left: 50%; top: 64px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px 16px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  animation: ms-in 0.3s ease-out; cursor: pointer; max-width: calc(100vw - 32px);
+}
+.ms-toast .ms-icon { font-size: 28px; }
+.ms-toast div { display: grid; }
+.ms-toast small { color: var(--accent); font-weight: 700; }
+@keyframes ms-in { from { opacity: 0; transform: translate(-50%, -10px); } }
+@media (prefers-reduced-motion: reduce) { .ms-toast { animation: none; } }

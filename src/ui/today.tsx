@@ -11,12 +11,13 @@ import { loadSong, shelfOf, useImportedSongs, type StoredSong } from '../state/l
 import { songStats } from '../state/practice';
 import { reviewStore, setActiveReview } from '../state/review';
 import { settings } from '../state/settings';
-import { createStore } from '../state/store';
 import { endPathFlow, launchStep } from './pathFlow';
 import { Seg } from './controls';
 import { openNewSight } from './SightPage';
 
-export const todayPrefs = createStore('pt.today', { minutes: 20, lastDone: '' });
+export { todayPrefs } from '../state/goal';
+import { todayPrefs } from '../state/goal';
+import { WeekStrip } from './Milestones';
 
 /* ---------- running session (per tab) ---------- */
 
@@ -131,10 +132,11 @@ export function TodayPage() {
       <h1>{t('todayTitle')}</h1>
       <p className="muted" style={{ marginTop: 0 }}>{t('todaySub')}</p>
       <TodayGoal minutes={prefs.minutes} played={playedMin} />
+      <WeekStrip />
       {doneToday && <div className="notice" style={{ margin: '12px 0' }}>🎉 {t('todayDone').replace('{n}', String(playedMin))}</div>}
       <div className="card" style={{ marginTop: 14 }}>
         <div className="row">
-          <span>{t('todayHowLong')}</span>
+          <span className="label">{t('todayHowLong')}<small>{t('todayGoalHelp')}</small></span>
           <Seg value={prefs.minutes} onChange={(v) => todayPrefs.set({ minutes: v })} options={[[10, '10 min'], [20, '20 min'], [30, '30 min']]} />
         </div>
         <ol className="today-list">

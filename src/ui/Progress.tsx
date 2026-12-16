@@ -3,6 +3,7 @@ import { songHistory } from '../state/practice';
 import { useT } from '../i18n';
 import { builtinSongs } from '../songs/library';
 import { parseTechId, techTitle } from '../songs/technique';
+import { MilestoneGrid, WeekStrip } from './Milestones';
 import { activity, addDays, bestStreak, dayKey, stars, streak } from '../state/activity';
 import { useImportedSongs } from '../state/library';
 import { songStats } from '../state/practice';
@@ -63,6 +64,11 @@ export function Progress({ open }: { open: (id: string) => void }) {
         <div className="tile"><b>{fmtMin(totalSec)}</b><span>{t('total')} · {totalNotes.toLocaleString()} {t('notes')}</span></div>
       </div>
       <p className="muted small">{t('bestStreak')}: <b>{bestStreak(days)}</b> · {t('streakHelp')}</p>
+
+      <WeekStrip />
+
+      <h2>{t('milestones')}</h2>
+      <MilestoneGrid />
 
       <h2>{t('last14')}</h2>
       <div className="bars" role="img" aria-label={t('last14')}>

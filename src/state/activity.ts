@@ -1,8 +1,9 @@
 import { inputBus } from '../input/bus';
 import { createStore } from './store';
+import { todayPrefs } from './goal';
 
 /** Per-day practice log: seconds of active playing and notes played. */
-export interface DayLog { sec: number; notes: number }
+export interface DayLog { sec: number; notes: number; /** Daily goal (minutes) in force that day. */ goal?: number }
 
 export const activity = createStore('pt.activity', { days: {} as Record<string, DayLog> });
 
@@ -43,6 +44,22 @@ export function bestStreak(days: Record<string, DayLog>): number {
   return best;
 }
 
+/** Goal minutes for a day (the one recorded that day, else the current one). */
+export function dayGoal(d: DayLog | undefined, current: number): number {
+  return d?.goal ?? current;
+}
+
+export function goalMet(d: DayLog | undefined, current: number): boolean {
+  return !!d && d.sec >= dayGoal(d, current) * 60;
+}
+
+/** Monday..Sunday of the week containing `key`. */
+export function weekOf(key: string): string[] {
+  const [y, m, d] = key.split('-').map(Number);
+  const dow = (new Date(y, m - 1, d).getDay() + 6) % 7; // 0 = Monday
+  return Array.from({ length: 7 }, (_, i) => addDays(key, i - dow));
+}
+
 /** Stars for a song from its best accuracy. */
 export function stars(bestAccuracy: number): number {
   return bestAccuracy >= 0.95 ? 3 : bestAccuracy >= 0.85 ? 2 : bestAccuracy >= 0.7 ? 1 : 0;
@@ -57,7 +74,7 @@ export function startActivityTracker(): () => void {
     const k = dayKey();
     const days = activity.get().days;
     const cur = days[k] ?? { sec: 0, notes: 0 };
-    activity.set({ days: { ...days, [k]: { sec: Math.round(cur.sec + pending.sec), notes: cur.notes + pending.notes } } });
+    activity.set({ days: { ...days, [k]: { sec: Math.round(cur.sec + pending.sec), notes: cur.notes + pending.notes, goal: todayPrefs.get().minutes } } });
     pending = { sec: 0, notes: 0 };
   };
   const off = inputBus.subscribe((e) => {
