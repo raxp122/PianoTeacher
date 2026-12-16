@@ -11,7 +11,7 @@ describe('difficulty estimate', () => {
     const twinkle = estimateDifficulty(get('twinkle'));
     const elise = estimateDifficulty(get('fur-elise'));
     expect(easy.level).toBe(1);
-    expect(twinkle.level).toBeGreaterThanOrEqual(2);
+    expect(twinkle.level).toBeLessThanOrEqual(2);
     expect(elise.level).toBeGreaterThan(twinkle.level);
     expect(elise.score).toBeGreaterThan(twinkle.score);
   });

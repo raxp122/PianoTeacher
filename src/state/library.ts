@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { builtinSongs } from '../songs/library';
-import { arrange, songToMidi, type ArrangeKind } from '../songs/arrange';
-import { defaultImportOptions, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
+import { songToMidi } from '../songs/arrange';
+import { defaultImportOptions, describeTracks, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
+import { arrangeLevel } from '../songs/arrangeLevel';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
 import { docFromSong, docToMidi, type EditorDoc } from '../editor/doc';
@@ -183,13 +184,28 @@ export async function importMusicXmlFile(file: File): Promise<ImportResult> {
   return { id, title: song.title, duplicate: false };
 }
 
-/** Make an easier version of a song and add it to the library ("Learning"); returns its id. */
-export async function createArrangement(songId: string, kind: ArrangeKind, title: string): Promise<string | null> {
-  const src = await loadSong(songId);
+const ARR_PREFIX = /^(lvl[1-5]|arr-(melody|melodyBass|melodyChords|simplified))-/;
+/** The song an arrangement was made from (itself when it isn't one). */
+export const arrangementSource = (id: string) => id.replace(ARR_PREFIX, '');
+/** Level of an arrangement made by level (null otherwise). */
+export const arrangementLevel = (id: string) => { const m = /^lvl([1-5])-/.exec(id); return m ? Number(m[1]) : null; };
+
+/**
+ * Arrange a song at a level (1 easiest … 5) and add it to the library ("Learning").
+ * Always starts from the original, also when asked from another arrangement. Returns the id.
+ */
+export async function createLevelArrangement(songId: string, level: number, title: string, reachL?: number): Promise<string | null> {
+  const srcId = arrangementSource(songId);
+  const src = await loadSong(srcId);
   if (!src) return null;
-  const arr = arrange(src, kind);
-  const id = `arr-${kind}-${songId}`.slice(0, 120);
-  const bytes = songToMidi(arr, title);
-  await importMidiData(bytes.slice().buffer as ArrayBuffer, title, id);
+  let trackNames: Record<number, string> | undefined;
+  const stored = await dbGet<StoredSong>('songs', srcId);
+  if (stored?.data && !stored.musicxml) {
+    try { trackNames = Object.fromEntries(describeTracks(parseMidi(stored.data)).map((t) => [t.index, t.name])); } catch { /* names are a hint only */ }
+  }
+  const arr = arrangeLevel(src, level, { trackNames, reachL }).song;
+  const id = `lvl${level}-${srcId}`.slice(0, 120);
+  await importMidiData(songToMidi(arr, title).slice().buffer as ArrayBuffer, title, id);
   return id;
 }
+

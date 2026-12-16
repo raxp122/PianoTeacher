@@ -55,10 +55,12 @@ function barScore(byHand: Record<Hand, Cluster[]>, prevTop: Record<Hand, number 
   }
   // Hands moving at different times are harder than playing together.
   if (onsets.L.length && onsets.R.length) {
+    // What's hard is the quieter hand striking on its own, between the other hand's notes;
+    // a left hand that just holds a note under a moving melody is not.
     const shared = (a: number[], b: number[]) => a.filter((t) => b.some((u) => Math.abs(t - u) <= ONSET)).length;
-    const total = onsets.L.length + onsets.R.length;
-    const apart = 1 - (2 * shared(onsets.R, onsets.L)) / total;
-    s += 0.8 + 1.4 * Math.max(0, apart);
+    const [few, many] = onsets.L.length <= onsets.R.length ? [onsets.L, onsets.R] : [onsets.R, onsets.L];
+    const apart = 1 - shared(few, many) / few.length;
+    s += 0.8 + 1.4 * Math.max(0, apart) * Math.min(1, few.length / 3);
   }
   return s;
 }
