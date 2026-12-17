@@ -464,3 +464,9 @@ input[type='range'] { accent-color: var(--accent); }
 }
 .chord-chip b { font-size: 26px; letter-spacing: -0.02em; }
 .chord-chip span { font-size: 16px; }
+
+.update-banner {
+  position: fixed; z-index: 70; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); padding: 8px 10px 8px 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); max-width: calc(100vw - 32px); font-size: 14px;
+}

@@ -38,7 +38,7 @@ type Voicing = number[];
  * the hand moves little and the top note moves by step when it can.
  * `lift` asks for a higher position (used to vary a repeated phrase).
  */
-function voice(pcs: number[], prev: Voicing | null, lift = 0): Voicing {
+function voice(pcs: number[], prev: Voicing | null, lift = 0, home = 64): Voicing {
   const options: Voicing[] = [];
   for (let base = 55; base <= 69; base++) {
     if (!pcs.includes(base % 12)) continue;
@@ -51,7 +51,8 @@ function voice(pcs: number[], prev: Voicing | null, lift = 0): Voicing {
     if (v[v.length - 1] <= 81) options.push(v);
   }
   const centre = (v: Voicing) => v.reduce((a, b) => a + b, 0) / v.length;
-  const target = (prev ? centre(prev) : 64) + lift;
+  // Stay near the last position, drifting towards the register of the section.
+  const target = (prev ? 0.6 * centre(prev) + 0.4 * home : home) + lift;
   const top = (v: Voicing) => v[v.length - 1];
   const cost = (v: Voicing) => {
     let c = Math.abs(centre(v) - target);
@@ -183,13 +184,28 @@ export function songFromChords(a: AudioAnalysis, level: number, meta: { id: stri
     const next = pieces[idx + 1];
     const lastOfPhrase = phrasePos === 3 && (!next || next.bar !== bar) && t1 >= edges[bar + 1] - 0.05;
     const sectionStart = bar > 0 && intensity[bar - 1] !== inten && t0 <= bars[bar] + 0.05;
-    const longChord = c.time < t0 - 0.05; // second bar (or later) of the same chord
 
-    // Right-hand pitch classes: a held chord that lasts gets colour (add9 / sus2) from level 3.
-    let pcs = triad(c);
-    if (level >= 3 && longChord && inten < 2 && d <= 3) pcs = [third(c), (c.root + 7) % 12, (c.root + 2) % 12];
-    const v = voice(pcs, prevV, variant && !longChord ? 4 : 0);
-    prevV = v;
+    // Right hand: the song's chord, coloured like a pianist when it lasts more than a bar —
+    // bar 2: a suspension that resolves (sus4 → 3 on major, 9 → 1 on minor), bar 3: add9, and so on.
+    const chordBar = pieces.findIndex((p) => p.c.time === c.time);
+    const barsInto = chordBar >= 0 ? bar - pieces[chordBar].bar : 0;
+    const tri = triad(c);
+    const add9 = [third(c), (c.root + 7) % 12, (c.root + 2) % 12];
+    const sus = c.quality === 'maj' ? [c.root, (c.root + 5) % 12, (c.root + 7) % 12] : [(c.root + 2) % 12, third(c), (c.root + 7) % 12];
+    let first = tri;
+    let second = tri;
+    if (barsInto > 0 && level >= 2) {
+      if (barsInto % 2 === 1) { first = sus; second = tri; } else { first = add9; second = add9; }
+    } else if (barsInto % 2 === 1 && level === 1) { first = add9; second = add9; }
+    // Register by section: lower and close in quiet parts, higher and brighter when the song opens up.
+    const home = [61, 64, 68][inten];
+    const v = voice(first, prevV, variant && barsInto === 0 ? 4 : 0, home);
+    const v2 = second === first ? v : voice(second, v, 0, home);
+    prevV = v2;
+    // Where the suspension resolves: the beat nearest the middle of the piece.
+    const innerAll = beatsIn(t0, t1);
+    const midT = innerAll.length > 1 ? beats[innerAll[Math.floor(innerAll.length / 2)]] : (t0 + t1) / 2;
+    const vAt = (t: number) => (t < midT - 0.03 ? v : v2);
 
     const bassPc = c.bass ?? c.root;
     const bass = bassNote(bassPc, prevBass);
@@ -202,12 +218,20 @@ export function songFromChords(a: AudioAnalysis, level: number, meta: { id: stri
     const off = grooveOf[bar] ?? [];
 
     /* ---- right hand ---- */
-    if (d <= 1 || inner.length === 0) v.forEach((p) => add(p, t0, t1, 'R', 6));
+    if (d <= 1 || inner.length === 0) {
+      if (v2 === v || midT <= t0 + 0.1) v.forEach((p) => add(p, t0, t1, 'R', 6));
+      else { v.forEach((p) => add(p, t0, midT, 'R', 6)); v2.forEach((p) => add(p, midT, t1, 'R', 0)); }
+    }
     else if (d === 2) {
       const hits = inner.filter((i, k) => k === 0 || isStrong(i));
       hits.forEach((i, k) => {
         const e = k + 1 < hits.length ? beats[hits[k + 1]] : t1;
-        v.forEach((p) => add(p, start(k, i), e, 'R', acc(i)));
+        const st = start(k, i);
+        if (vAt(st) === v && v2 !== v && e > midT + 0.1) {
+          // A long hit across the resolution: hold the suspension, then resolve.
+          v.forEach((p) => add(p, st, midT, 'R', acc(i)));
+          v2.forEach((p) => add(p, midT, e, 'R', -4));
+        } else vAt(st).forEach((p) => add(p, st, e, 'R', acc(i)));
       });
     } else if (d <= 4) {
       inner.forEach((i, k) => {
@@ -219,12 +243,12 @@ export function songFromChords(a: AudioAnalysis, level: number, meta: { id: stri
         times.forEach((ts, j) => {
           const te = times[j + 1] ?? e;
           // Off-beat hits are lighter: the top two notes only.
-          (j === 0 ? v : v.slice(-2)).forEach((p) => add(p, ts, te, 'R', j === 0 ? acc(i) : -6));
+          const vv = vAt(ts);
+          (j === 0 ? vv : vv.slice(-2)).forEach((p) => add(p, ts, te, 'R', j === 0 ? acc(i) : -6));
         });
       });
     } else {
-      const up = [v[0], v[1], v[2], v[0] + 12];
-      const pattern = variant ? [up[3], up[2], up[1], up[0], up[1], up[2]] : [up[0], up[1], up[2], up[3], up[2], up[1]];
+      const pat = (w: Voicing) => { const up = [w[0], w[1], w[2], w[0] + 12]; return variant ? [up[3], up[2], up[1], up[0], up[1], up[2]] : [up[0], up[1], up[2], up[3], up[2], up[1]]; };
       const per = triplet ? 3 : 2;
       let n = 0;
       inner.forEach((i, k) => {
@@ -232,6 +256,7 @@ export function songFromChords(a: AudioAnalysis, level: number, meta: { id: stri
         const e = end(i);
         for (let j = 0; j < per; j++) {
           const ts = s + ((e - s) * j) / per;
+          const pattern = pat(vAt(ts));
           add(pattern[n++ % pattern.length], ts, s + ((e - s) * (j + 1)) / per, 'R', j === 0 ? acc(i) : -8);
         }
       });

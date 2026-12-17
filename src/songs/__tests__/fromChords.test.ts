@@ -138,3 +138,31 @@ describe('arranging rules', () => {
     }
   });
 });
+
+describe('right hand colour', () => {
+  const beats = Array.from({ length: 32 }, (_, i) => i * 0.5);
+  const a: AudioAnalysis = {
+    version: 2, duration: 16, bpm: 120, beatsPerBar: 4, downbeat: 0, key: { root: 0, minor: false }, beats,
+    chords: [{ time: 0, end: 8, root: 0, quality: 'maj' }, { time: 8, end: 16, root: 9, quality: 'min' }],
+    loud: beats.map(() => 0.6), groove: beats.map(() => [1, 0, 0, 0, 0, 0]), feel: 'straight',
+  };
+  const pcsAt = (s: ReturnType<typeof songFromChords>, t: number) =>
+    [...new Set(s.notes.filter((n) => n.hand === 'R' && Math.abs(n.time - t) < 0.01).map((n) => n.pitch % 12))].sort((x, y) => x - y);
+
+  it('a chord held for bars moves inside: sus4 that resolves, then add9', () => {
+    const s = songFromChords(a, 2, { id: 'x', title: 'x' });
+    expect(pcsAt(s, 0)).toEqual([0, 4, 7]); // C
+    expect(pcsAt(s, 2)).toEqual([0, 5, 7]); // Csus4…
+    expect(pcsAt(s, 3)).toEqual([0, 4, 7]); // …resolves to C
+    expect(pcsAt(s, 4)).toEqual([2, 4, 7]); // Cadd9 (no root)
+    // Minor: the ninth resolves to the root.
+    expect(pcsAt(s, 10)).toEqual([0, 4, 11]); // Am with B (9) instead of A
+    expect(pcsAt(s, 11)).toEqual([0, 4, 9]);
+  });
+
+  it('plays higher when the song gets louder', () => {
+    const quiet = songFromChords({ ...a, loud: beats.map((_, i) => (i < 16 ? 0.2 : 0.95)) }, 2, { id: 'x', title: 'x' });
+    const avg = (t0: number, t1: number) => { const r = quiet.notes.filter((n) => n.hand === 'R' && n.time >= t0 && n.time < t1); return r.reduce((x, n) => x + n.pitch, 0) / r.length; };
+    expect(avg(8, 16)).toBeGreaterThan(avg(0, 8) + 2);
+  });
+});
