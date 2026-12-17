@@ -69,3 +69,72 @@ describe('song from chords', () => {
     expect(Math.abs(centre(c) - centre(g))).toBeLessThanOrEqual(3);
   });
 });
+
+describe('arranging rules', () => {
+  // 16 bars of C G Am F at 120 BPM: bars 0-7 quiet, 8-15 loud; band pushes on the "and" of each beat.
+  const beats = Array.from({ length: 64 }, (_, i) => i * 0.5);
+  const prog = [[0, 'maj'], [7, 'maj'], [9, 'min'], [5, 'maj']] as const;
+  const base: AudioAnalysis = {
+    version: 2, duration: 32, bpm: 120, beatsPerBar: 4, downbeat: 0, key: { root: 0, minor: false }, beats,
+    chords: Array.from({ length: 16 }, (_, b) => ({ time: b * 2, end: b * 2 + 2, root: prog[b % 4][0], quality: prog[b % 4][1] })),
+    loud: beats.map((_, i) => (i < 32 ? 0.3 : 0.9)),
+    groove: beats.map(() => [1, 0.1, 0.8, 0.1, 0.1, 0.1]),
+    feel: 'straight',
+  };
+  const inBars = (s: ReturnType<typeof songFromChords>, b0: number, b1: number, h?: 'L' | 'R') => s.notes.filter((n) => n.time >= b0 * 2 && n.time < b1 * 2 && (!h || n.hand === h));
+
+  it('plays sparser in quiet sections and louder in loud ones', () => {
+    const s = songFromChords(base, 4, { id: 'x', title: 'x' });
+    const quiet = inBars(s, 0, 8);
+    const loud = inBars(s, 8, 16);
+    expect(loud.length).toBeGreaterThan(quiet.length * 1.3);
+    const vel = (ns: typeof quiet) => ns.reduce((a, n) => a + n.velocity, 0) / ns.length;
+    expect(vel(loud)).toBeGreaterThan(vel(quiet) + 15);
+  });
+
+  it('takes the band\'s off-beat pushes', () => {
+    const s = songFromChords(base, 4, { id: 'x', title: 'x' });
+    const offs = inBars(s, 8, 16, 'R').filter((n) => Math.abs((n.time % 0.5) - 0.25) < 0.02);
+    expect(offs.length).toBeGreaterThan(20);
+    const none = songFromChords({ ...base, groove: beats.map(() => [1, 0, 0, 0, 0, 0]) }, 4, { id: 'x', title: 'x' });
+    expect(inBars(none, 8, 16, 'R').filter((n) => Math.abs((n.time % 0.5) - 0.25) < 0.02).length).toBe(0);
+  });
+
+  it('breaks chords in triplets when the song has a triplet feel', () => {
+    const s = songFromChords({ ...base, feel: 'triplet' }, 5, { id: 'x', title: 'x' });
+    const r = inBars(s, 8, 9, 'R').map((n) => Math.round((n.time % 0.5) / (0.5 / 3)));
+    expect(new Set(r)).toEqual(new Set([0, 1, 2]));
+  });
+
+  it('walks the bass into the next chord at the end of a phrase', () => {
+    const s = songFromChords(base, 3, { id: 'x', title: 'x' });
+    // Bar 3 (F) leads to bar 4 (C): the last beat of bar 3 is a step away from the next bass.
+    const last = s.notes.filter((n) => n.hand === 'L' && Math.abs(n.time - 7.5) < 0.01);
+    const nextBass = Math.min(...s.notes.filter((n) => n.hand === 'L' && Math.abs(n.time - 8) < 0.01).map((n) => n.pitch));
+    expect(last.length).toBe(1);
+    expect(Math.abs(last[0].pitch - nextBass)).toBeLessThanOrEqual(2);
+  });
+
+  it('plays the inversion the recording has in the bass', () => {
+    const inv = { ...base, chords: base.chords.map((c, i) => (i === 0 ? { ...c, bass: 4 } : c)) };
+    const s = songFromChords(inv, 1, { id: 'x', title: 'x' });
+    expect(s.notes.find((n) => n.hand === 'L' && n.time === 0)!.pitch % 12).toBe(4);
+    expect(chordName({ root: 0, quality: 'maj', bass: 4 }, 'letter', false)).toBe('C/E');
+  });
+
+  it('varies a phrase when it comes back', () => {
+    const s = songFromChords(base, 2, { id: 'x', title: 'x' });
+    const top = (b: number) => Math.max(...s.notes.filter((n) => n.hand === 'R' && Math.abs(n.time - b * 2) < 0.01).map((n) => n.pitch));
+    expect(top(4)).not.toBe(top(0));
+  });
+
+  it('keeps the left hand low and the right hand in the middle', () => {
+    for (const l of [1, 2, 3, 4, 5]) {
+      const s = songFromChords(base, l, { id: 'x', title: 'x' });
+      for (const n of s.notes) {
+        if (n.hand === 'L') expect(n.pitch).toBeLessThanOrEqual(67);
+        else { expect(n.pitch).toBeGreaterThanOrEqual(55); expect(n.pitch).toBeLessThanOrEqual(84); }
+      }
+    }
+  });
+});

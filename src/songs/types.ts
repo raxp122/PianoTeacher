@@ -36,7 +36,7 @@ export interface Song {
   tags?: string[];
   /** Made from a recording: the recording plays along and its chords are shown. */
   audio?: boolean;
-  chords?: { time: number; root: number; quality: 'maj' | 'min' | 'N' }[];
+  chords?: { time: number; root: number; quality: 'maj' | 'min' | 'N'; bass?: number }[];
   key?: { root: number; minor: boolean };
 }
 

@@ -9,8 +9,21 @@
  */
 
 export type Quality = 'maj' | 'min' | 'N';
-export interface ChordSeg { time: number; end: number; root: number; quality: Quality }
+export interface ChordSeg {
+  time: number; end: number; root: number; quality: Quality;
+  /** Pitch class the bass plays most under this chord (for inversions, "C/E"). */
+  bass?: number;
+}
+/** Bump when the analysis gains fields: older stored songs are analysed again. */
+export const ANALYSIS_VERSION = 2;
 export interface AudioAnalysis {
+  version?: number;
+  /** Per beat: loudness 0 (quiet) … 1 (loudest part of the song). */
+  loud?: number[];
+  /** Per beat: onset strength on the 4 sixteenths and on the 2 inner triplet positions [16ths 0..3, trip 1, trip 2]. */
+  groove?: number[][];
+  /** Beats divided in two (straight eighths) or in three (triplet / 6/8 feel). */
+  feel?: 'straight' | 'triplet';
   duration: number;
   bpm: number;
   /** Beat times (s). */
@@ -90,12 +103,12 @@ function stft(x: Float32Array, n: number, hop: number, each: (mag: Float64Array,
 
 /* ---------- onsets, tempo, beats ---------- */
 
-export function onsetEnvelope(x: Float32Array, sr: number): { env: Float64Array; rate: number } {
+export function onsetEnvelope(x: Float32Array, sr: number, maxHz = 5000): { env: Float64Array; rate: number } {
   const n = 1024;
   const hop = 256;
   let prev: Float64Array | null = null;
   const vals: number[] = [];
-  const kMax = Math.min(n / 2, Math.round((5000 * n) / sr));
+  const kMax = Math.min(n / 2, Math.round((maxHz * n) / sr));
   stft(x, n, hop, (mag) => {
     const cur = new Float64Array(kMax);
     for (let k = 1; k < kMax; k++) cur[k] = Math.log(1 + 1000 * mag[k]);
@@ -126,7 +139,11 @@ export function onsetEnvelope(x: Float32Array, sr: number): { env: Float64Array;
 }
 
 /** Beat period in onset frames (60–200 BPM, gently preferring ~110 BPM). */
-export function estimatePeriod(env: Float64Array, rate: number): number {
+export function estimatePeriod(raw0: Float64Array, rate: number): number {
+  // Blur a little so periods that fall between two frames still line up.
+  const K = [1, 3, 4, 3, 1];
+  const env = new Float64Array(raw0.length);
+  for (let i = 0; i < raw0.length; i++) { let s = 0; for (let k = -2; k <= 2; k++) s += (raw0[i + k] ?? 0) * K[k + 2]; env[i] = s / 12; }
   const lo = Math.floor((60 / 200) * rate);
   const hi = Math.ceil((60 / 60) * rate);
   const ac = (lag: number) => { let s = 0; for (let i = lag; i < env.length; i++) s += env[i] * env[i - lag]; return s / (env.length - lag); };
@@ -147,6 +164,28 @@ export function estimatePeriod(env: Float64Array, rate: number): number {
   const c = raw[best + 1];
   if (a != null && c != null && a - 2 * b + c < 0) return best + (0.5 * (a - c)) / (a - 2 * b + c);
   return best;
+}
+
+/**
+ * Is the real beat 1.5× or 0.75× the period found, with the beat divided in three?
+ * On the right grid the strongest hits (kick) land on the beats, the thirds are busy and the half is not.
+ */
+export function tripletPeriod(env: Float64Array, rate: number, period: number, low: Float64Array = env): number | null {
+  const at = (e: Float64Array, f: number) => { const i = Math.round(f); return Math.max(e[i - 1] ?? 0, e[i] ?? 0, e[i + 1] ?? 0); };
+  const grid = (e: Float64Array, q: number, ph: number) => { let s = 0, n = 0; for (let f = ph; f < e.length; f += q) { s += at(e, f); n++; } return n ? s / n : 0; };
+  // Accents from the low end (kick, bass) decide where the beat is.
+  const best = (q: number) => { let bp = 0, bv = -1; for (let ph = 0; ph < q; ph++) { const v = grid(low, q, ph); if (v > bv) { bv = v; bp = ph; } } return { ph: bp, v: bv }; };
+  const base = best(period).v;
+  for (const q of [period * 1.5, period * 0.75]) {
+    const bpm = (60 * rate) / q;
+    if (bpm < 45 || bpm > 140) continue;
+    const { ph, v } = best(q);
+    const beat = grid(env, q, ph);
+    const thirds = (grid(env, q, ph + q / 3) + grid(env, q, ph + (2 * q) / 3)) / 2;
+    const half = grid(env, q, ph + q / 2);
+    if (v > 1.15 * base && thirds > 0.4 * beat && half < 0.6 * thirds) return q;
+  }
+  return null;
 }
 
 /** Beat frames by dynamic programming: strong onsets, steady spacing. */
@@ -317,7 +356,10 @@ function decode(obs: number[][], changeCost: (i: number) => number): number[] {
 export function analyzeSignal(x: Float32Array, sr: number): AudioAnalysis {
   const duration = x.length / sr;
   const { env, rate } = onsetEnvelope(x, sr);
-  const period = estimatePeriod(env, rate);
+  let period = estimatePeriod(env, rate);
+  // A triplet feel (12/8 ballads…) is easily heard 1.5× too fast or 0.75× too slow.
+  const tri = tripletPeriod(env, rate, period, onsetEnvelope(x, sr, 200).env);
+  if (tri) period = tri;
   let beats = trackBeats(env, period).map((f) => (f * 256 + 512) / sr);
   if (beats.length < 4) {
     const p = period / rate;
@@ -358,7 +400,9 @@ export function analyzeSignal(x: Float32Array, sr: number): AudioAnalysis {
     const silent = s.e < 0.0004;
     const row = [silent ? 1 : 0.35];
     for (const tp of TEMPLATES) {
-      let v = cosine(tr, norm(tp.t)) + 0.25 * ba[tp.root];
+      // The bass usually plays the root; the third or fifth means an inversion (C/E), still this chord.
+      const th = (tp.root + (tp.quality === 'min' ? 3 : 4)) % 12;
+      let v = cosine(tr, norm(tp.t)) + 0.22 * ba[tp.root] + 0.14 * Math.max(ba[th], ba[(tp.root + 7) % 12]);
       if (inKey.has(`${tp.root}${tp.quality}`)) v += 0.06;
       row.push(silent ? 0 : v);
     }
@@ -394,7 +438,41 @@ export function analyzeSignal(x: Float32Array, sr: number): AudioAnalysis {
     else chords.push({ time: edges[i], end: edges[i + 1], root, quality });
   }
   if (chords.length) chords[0].time = 0;
-  return { duration, bpm, beats, beatsPerBar: bestBar.bpb, downbeat: bestBar.phase, key: relativeKey(key, chords), chords };
+
+  // Bass note under each chord (an inversion only when the bass clearly sits on the third or fifth).
+  for (const c of chords) {
+    if (c.quality === 'N') continue;
+    const acc = new Float64Array(12);
+    for (let i = 0; i < segs.length; i++) if (edges[i] >= c.time - 0.01 && edges[i] < c.end - 0.01) for (let k = 0; k < 12; k++) acc[k] += segs[i].bass[k];
+    let top = 0;
+    for (let k = 1; k < 12; k++) if (acc[k] > acc[top]) top = k;
+    const third = (c.root + (c.quality === 'min' ? 3 : 4)) % 12;
+    const fifth = (c.root + 7) % 12;
+    if ((top === third || top === fifth) && acc[top] > 1.3 * acc[c.root]) c.bass = top;
+  }
+
+  // Loudness per beat, in dB, mapped to 0..1 over the song's top 24 dB.
+  const db = segs.map((s) => 10 * Math.log10(Math.max(1e-9, s.e)));
+  const loud = db.map((d) => Math.round(Math.max(0, Math.min(1, (d + 24) / 24)) * 100) / 100);
+
+  // Where the band accents inside each beat.
+  const groove = beats.map((b, i) => {
+    const len = (edges[i + 1] ?? b) - b;
+    const at = (frac: number) => {
+      const fr = Math.round(((b + frac * len) * sr - 512) / 256);
+      let m = 0;
+      for (let d = -1; d <= 1; d++) m = Math.max(m, env[fr + d] ?? 0);
+      return Math.round(m * 100) / 100;
+    };
+    return [at(0), at(0.25), at(0.5), at(0.75), at(1 / 3), at(2 / 3)];
+  });
+  const mean = (k: number) => groove.reduce((a, g) => a + g[k], 0) / Math.max(1, groove.length);
+  const feel: 'straight' | 'triplet' = tri || (mean(4) + mean(5)) / 2 > 1.25 * Math.max(mean(2), (mean(1) + mean(3)) / 2) ? 'triplet' : 'straight';
+
+  return {
+    version: ANALYSIS_VERSION, duration, bpm, beats, beatsPerBar: bestBar.bpb, downbeat: bestBar.phase,
+    key: relativeKey(key, chords), chords, loud, groove, feel,
+  };
 }
 
 /**
