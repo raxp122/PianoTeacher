@@ -2,7 +2,7 @@ import { TodayCard } from './today';
 import { useDifficulty } from '../state/difficulty';
 import { useRef, useState } from 'react';
 import { useT } from '../i18n';
-import { deleteImported, importMidiFile, SHELVES, shelfOf, updateImported, useImportedSongs, type Shelf, type StoredSong } from '../state/library';
+import { AUDIO_EXT, deleteImported, importMidiFile, SHELVES, shelfOf, updateImported, useImportedSongs, type Shelf, type StoredSong } from '../state/library';
 import { songStats } from '../state/practice';
 import { stars } from '../state/activity';
 import { Stars } from './Progress';
@@ -37,7 +37,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       <div className="song-title">{s.title}</div>
       <div className="song-meta">
         <LevelDots id={s.id} version={s.addedAt + (s.data?.byteLength ?? 0) + (s.musicxml?.length ?? 0)} />
-        <span className="muted small">{s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
+        <span className="muted small">{s.audio ? `🎧 ${t('audioBadge')}` : s.musicxml ? 'MusicXML' : s.editorDoc ? t('editorMade') : 'MIDI'}</span>
         {best(s.id)}
       </div>
       <div className="song-actions">
@@ -65,7 +65,9 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
     const dups: string[] = [];
     for (const f of files) {
       try {
+        if (AUDIO_EXT.test(f.name)) setNotice(t('audioAnalyzing'));
         const r = await importMidiFile(f);
+        setNotice('');
         last = r.id;
         if (r.duplicate) dups.push(r.title);
       } catch {
@@ -97,7 +99,7 @@ export function Library({ open, edit }: { open: (id: string) => void; edit: (id:
       >
         <strong>{t('importMidi')}</strong>
         <span className="muted small">{t('dropHint')}</span>
-        <input ref={fileRef} type="file" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,audio/midi" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,audio/midi,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,audio/*" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ''; }} />
       </div>
       {error && <div className="notice" style={{ marginTop: 10 }}>{error}</div>}
       {notice && <div className="notice" style={{ marginTop: 10 }}>{notice}</div>}

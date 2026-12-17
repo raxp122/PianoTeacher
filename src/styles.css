@@ -455,3 +455,12 @@ input[type='range'] { accent-color: var(--accent); }
 .ms-toast small { color: var(--accent); font-weight: 700; }
 @keyframes ms-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 @media (prefers-reduced-motion: reduce) { .ms-toast { animation: none; } }
+
+/* ---------- chords of songs made from a recording ---------- */
+.chord-chip {
+  position: absolute; z-index: 3; top: 10px; right: 12px; display: flex; align-items: baseline; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; pointer-events: none;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+}
+.chord-chip b { font-size: 26px; letter-spacing: -0.02em; }
+.chord-chip span { font-size: 16px; }

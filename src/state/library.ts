@@ -3,6 +3,8 @@ import { builtinSongs } from '../songs/library';
 import { songToMidi } from '../songs/arrange';
 import { defaultImportOptions, describeTracks, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
 import { arrangeLevel } from '../songs/arrangeLevel';
+import type { AudioAnalysis } from '../audio/analyze';
+import { songFromChords } from '../songs/fromChords';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
 import { docFromSong, docToMidi, type EditorDoc } from '../editor/doc';
@@ -24,6 +26,8 @@ export interface StoredSong {
   hash?: string;
   /** Library section: being learned (default), learned (to review), saved for the future. */
   shelf?: Shelf;
+  /** Songs made from a recording (mp3…): the file, what was heard in it and the chosen level. */
+  audio?: { data: ArrayBuffer; type: string; analysis: AudioAnalysis; level: number };
 }
 
 export type Shelf = 'learning' | 'learned' | 'future';
@@ -82,8 +86,11 @@ export function useImportedSongs(): StoredSong[] | null {
 }
 
 /** Import a MIDI or MusicXML file; the same file already in the library isn't added again. */
+export const AUDIO_EXT = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm)$/i;
+
 export async function importMidiFile(file: File): Promise<ImportResult> {
   if (/\.(musicxml|xml|mxl)$/i.test(file.name)) return importMusicXmlFile(file);
+  if (AUDIO_EXT.test(file.name) || (file.type.startsWith('audio/') && !/midi/.test(file.type))) return importAudioFile(file);
   const data = await file.arrayBuffer();
   const hash = await fingerprint(data);
   const dup = await findDuplicate(hash);
@@ -113,6 +120,39 @@ export async function deleteImported(id: string) {
   await load();
 }
 
+/** Default accompaniment level for a new recording. */
+export const AUDIO_LEVEL = 2;
+
+/** A recording: analyse it (tempo, bars, chords) and store it with a playable two-hand part. */
+export async function importAudioFile(file: File): Promise<ImportResult> {
+  const data = await file.arrayBuffer();
+  const hash = await fingerprint(data);
+  const dup = await findDuplicate(hash);
+  if (dup) return { id: dup.id, title: dup.title, duplicate: true };
+  const title = file.name.replace(AUDIO_EXT, '').replace(/[_-]+/g, ' ').trim();
+  const { analyzeRecording } = await import('../audio/decodeAnalyze');
+  const analysis = await analyzeRecording(data);
+  const id = `audio-${Date.now().toString(36)}`;
+  const song = songFromChords(analysis, AUDIO_LEVEL, { id, title });
+  await dbPut<StoredSong>('songs', {
+    id, title, addedAt: Date.now(), hash,
+    data: songToMidi(song, title).slice().buffer as ArrayBuffer,
+    options: defaultImportOptions(),
+    audio: { data, type: file.type || 'audio/mpeg', analysis, level: AUDIO_LEVEL },
+  });
+  await load();
+  return { id, title, duplicate: false };
+}
+
+/** Change the accompaniment level of a song made from a recording. */
+export async function setAudioLevel(id: string, level: number) {
+  const s = await dbGet<StoredSong>('songs', id);
+  if (!s?.audio) return;
+  const song = songFromChords(s.audio.analysis, level, { id, title: s.title });
+  await dbPut<StoredSong>('songs', { ...s, editorDoc: undefined, data: songToMidi(song, s.title).slice().buffer as ArrayBuffer, audio: { ...s.audio, level } });
+  await load();
+}
+
 export async function loadSong(id: string): Promise<Song | null> {
   const b = builtinSongs().find((s) => s.id === id);
   if (b) return b;
@@ -123,6 +163,13 @@ export async function loadSong(id: string): Promise<Song | null> {
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
   if (s.musicxml && !s.editorDoc) return { ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title };
+  if (s.audio) {
+    const a = s.audio.analysis;
+    const base = s.editorDoc ? midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options) : songFromChords(a, s.audio.level, { id: s.id, title: s.title });
+    // The recording sets the timeline: keep its bars and length.
+    const fromRec = songFromChords(a, s.audio.level, { id: s.id, title: s.title });
+    return { ...base, bars: fromRec.bars, duration: Math.max(base.duration, a.duration), audio: true, chords: fromRec.chords, key: a.key };
+  }
   return midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options);
 }
 

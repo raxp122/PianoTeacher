@@ -18,10 +18,11 @@ import { SheetScene } from '../practice/sheet';
 import { EngravedScore } from './EngravedScore';
 import { thru } from '../audio/thru';
 import { noteReviewDone, noteTwoHands } from '../state/milestones';
+import { ChordChip, useBackingTrack } from './BackingTrack';
 import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
-import { arrangementLevel, arrangementSource, createLevelArrangement, getStored, loadSong, updateImported, type StoredSong } from '../state/library';
+import { arrangementLevel, arrangementSource, createLevelArrangement, getStored, loadSong, setAudioLevel, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun, songHistory } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
@@ -43,6 +44,7 @@ import { addPassages, CLEAN_ACC, finishReview, passagesFrom, REVIEW_PASSES, SLIP
 import { activeReview, reviewStore, setActiveReview, useReviewNonce } from '../state/review';
 
 const ARR_DESC = ['arrLevel1', 'arrLevel2', 'arrLevel3', 'arrLevel4', 'arrLevel5'] as const;
+const AUDIO_DESC = ['audioLevel1', 'audioLevel2', 'audioLevel3', 'audioLevel4', 'audioLevel5'] as const;
 
 export function Player({ songId, back }: { songId: string; back: () => void }) {
   const t = useT();
@@ -74,16 +76,18 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
   if (song === null) return <div className="container"><p>{t('notFound')}</p><button className="btn" onClick={back}>← {t('back')}</button></div>;
   return (
     <PlayerInner key={`${song.id}:${version}:${reviewNonce}:${suggestFingering}:${fit?.moved ?? -1}:${fit?.tooWide.length ?? -1}`} song={shown!} fit={fit} stored={stored} back={back}
-      onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }} />
+      onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }}
+      onAudioLevel={async (l) => { await setAudioLevel(song.id, l); setVersion((v) => v + 1); }} />
   );
 }
 
-function PlayerInner({ song, fit, stored, back, onReimport }: {
+function PlayerInner({ song, fit, stored, back, onReimport, onAudioLevel }: {
   song: Song;
   fit: FitResult | null;
   stored?: StoredSong;
   back: () => void;
   onReimport: (o: StoredSong['options']) => Promise<void>;
+  onAudioLevel: (level: number) => Promise<void>;
 }) {
   const t = useT();
   const s = settings.use();
@@ -165,6 +169,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
     review.current = null;
     return new PracticeEngine(song, { ...prefs, loop: null });
   }, [song]);
+  useBackingTrack(song, engine);
   useEffect(() => {
     const r = review.current;
     const card = r ? reviewStore.get().cards[r.id] : undefined;
@@ -603,7 +608,18 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                   </span>
                 </Row>
               )}
-              {!parseSightId(song.id) && !parseTechId(song.id) && (
+              {song.audio && (
+                <>
+                  <Row label={t('audioLevel')} help={t('audioLevelHelp')}>
+                    <Seg value={stored?.audio?.level ?? 2} onChange={(v) => void onAudioLevel(v)} options={[1, 2, 3, 4, 5].map((l) => [l, String(l)] as [number, string])} />
+                  </Row>
+                  <div className="row muted small"><span><b>{t('arrLevelName')} {stored?.audio?.level ?? 2}</b>: {t(AUDIO_DESC[(stored?.audio?.level ?? 2) - 1])}</span></div>
+                  <Row label={<>{t('backingVolume')} <b>{Math.round(s.backingVolume * 100)}%</b></>} help={t('backingVolumeHelp')}>
+                    <input type="range" min={0} max={1} step={0.05} value={s.backingVolume} onChange={(e) => settings.set({ backingVolume: Number(e.target.value) })} />
+                  </Row>
+                </>
+              )}
+              {!parseSightId(song.id) && !parseTechId(song.id) && !song.audio && (
                 <Row label={t('arrTitle')} help={t('arrLevelHelp')}>
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <Seg value={chosenLevel} onChange={(v) => setArrLevel(v)} options={[1, 2, 3, 4, 5].map((l) => [l, String(l)] as [number, string])} />
@@ -611,7 +627,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
                   </span>
                 </Row>
               )}
-              {!parseSightId(song.id) && !parseTechId(song.id) && (
+              {!parseSightId(song.id) && !parseTechId(song.id) && !song.audio && (
                 <div className="row muted small"><span><b>{t('arrLevelName')} {chosenLevel}</b>: {t(ARR_DESC[chosenLevel - 1])}</span></div>
               )}
               <Row label={t('scoreView')} help={t('scoreHelp')}>
@@ -642,6 +658,7 @@ function PlayerInner({ song, fit, stored, back, onReimport }: {
         ) : (
           <Stage range={range} scene={view === 'sheet' ? sheet : scene} naming={s.naming} labels={s.showKeyLabels} keyboardFraction={view === 'sheet' ? 0.22 : 0.28} />
         )}
+        {song.audio && <ChordChip song={song} engine={engine} />}
         {FEATURES.mic && <MicHeard />}
         {summary && (
           <div className="overlay">
