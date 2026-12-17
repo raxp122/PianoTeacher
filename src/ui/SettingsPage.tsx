@@ -9,6 +9,7 @@ import { useMic } from '../state/useMic';
 import { settings, type Accent } from '../state/settings';
 import { useMidi } from '../state/useMidi';
 import { BackupSection } from './BackupSection';
+import { buildLabel } from './UpdateBanner';
 import { LatencyCalibration } from './LatencyCalibration';
 import { HandReach } from './HandReach';
 import { Row, Seg, Switch } from './controls';
@@ -144,6 +145,7 @@ export function SettingsPage() {
       </div>
 
       <BackupSection />
+      <p className="muted small" style={{ marginTop: 24 }}>{t('appVersion')}: {buildLabel(s.lang)}</p>
     </div>
   );
 }
