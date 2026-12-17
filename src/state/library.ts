@@ -3,7 +3,7 @@ import { builtinSongs } from '../songs/library';
 import { songToMidi } from '../songs/arrange';
 import { defaultImportOptions, describeTracks, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
 import { arrangeLevel } from '../songs/arrangeLevel';
-import type { AudioAnalysis } from '../audio/analyze';
+import { ANALYSIS_VERSION, type AudioAnalysis } from '../audio/analyze';
 import { songFromChords } from '../songs/fromChords';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
@@ -164,7 +164,16 @@ export async function loadSong(id: string): Promise<Song | null> {
   if (!s) return null;
   if (s.musicxml && !s.editorDoc) return { ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title };
   if (s.audio) {
-    const a = s.audio.analysis;
+    let a = s.audio.analysis;
+    // Analysed by an older version: listen again (the recording is stored) and keep the result.
+    if ((a.version ?? 1) < ANALYSIS_VERSION) {
+      try {
+        const { analyzeRecording } = await import('../audio/decodeAnalyze');
+        a = await analyzeRecording(s.audio.data);
+        const song = songFromChords(a, s.audio.level, { id: s.id, title: s.title });
+        await dbPut<StoredSong>('songs', { ...s, data: s.editorDoc ? s.data : songToMidi(song, s.title).slice().buffer as ArrayBuffer, audio: { ...s.audio, analysis: a } });
+      } catch { /* keep the old analysis */ }
+    }
     const base = s.editorDoc ? midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options) : songFromChords(a, s.audio.level, { id: s.id, title: s.title });
     // The recording sets the timeline: keep its bars and length.
     const fromRec = songFromChords(a, s.audio.level, { id: s.id, title: s.title });

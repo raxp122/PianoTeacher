@@ -5,7 +5,7 @@ const SR = 11025;
 const f = (p: number) => 440 * 2 ** ((p - 69) / 12);
 
 /** A little pop track: drums on every beat, bass on the root, a sustained triad. */
-function synth(bpm: number, prog: [number, number[]][], beatsPerChord: number, repeats: number, offset = 0): Float32Array {
+function synth(bpm: number, prog: [number, number[]][], beatsPerChord: number, repeats: number, offset = 0, subs: number[] = []): Float32Array {
   const beat = 60 / bpm;
   const total = offset + prog.length * beatsPerChord * repeats * beat + 0.5;
   const x = new Float32Array(Math.ceil(total * SR));
@@ -26,6 +26,10 @@ function synth(bpm: number, prog: [number, number[]][], beatsPerChord: number, r
       for (let b = 0; b < beatsPerChord; b++) {
         const sb = Math.floor((t0 + b * beat) * SR);
         const accent = b % 2 === 0 ? 1 : 0.6;
+        for (const sub of subs) {
+          const ss = Math.floor((t0 + (b + sub) * beat) * SR);
+          for (let i = 0; i < 0.04 * SR && ss + i < x.length; i++) x[ss + i] += 0.5 * Math.exp(-i / (0.006 * SR)) * rnd();
+        }
         for (let i = 0; i < 0.08 * SR && sb + i < x.length; i++) {
           const e = Math.exp(-i / (0.015 * SR));
           x[sb + i] += accent * e * (0.8 * rnd() + Math.sin(2 * Math.PI * 60 * i / SR));
@@ -83,5 +87,25 @@ describe('audio analysis', () => {
     const x = new Float32Array(SR * 6);
     const a = analyzeSignal(x, SR);
     expect(a.chords.every((c) => c.quality === 'N')).toBe(true);
+  });
+
+  it('tells a triplet feel from straight eighths', () => {
+    expect(analyzeSignal(synth(120, prog, 4, 3, 0, [1 / 3, 2 / 3]), SR).feel).toBe('triplet');
+    // A slow 12/8 ballad: not heard 1.5× too fast.
+    const slow = analyzeSignal(synth(75, prog, 4, 3, 0, [1 / 3, 2 / 3]), SR);
+    expect(slow.feel).toBe('triplet');
+    expect(Math.abs(slow.bpm - 75)).toBeLessThanOrEqual(3);
+    expect(analyzeSignal(synth(120, prog, 4, 3, 0, [0.5]), SR).feel).toBe('straight');
+  });
+
+  it('hears an inversion in the bass and measures loudness', () => {
+    const inv: [number, number[]][] = [[40, [60, 64, 67]], [43, [59, 62, 67]], [45, [60, 64, 69]], [41, [60, 65, 69]]];
+    const a = analyzeSignal(synth(100, inv, 4, 3), SR);
+    const c = a.chords.find((x) => x.root === 0 && x.quality === 'maj');
+    expect(c?.bass).toBe(4);
+    expect(a.chords.find((x) => x.root === 7)?.bass).toBeUndefined();
+    expect(a.loud!.length).toBe(a.beats.length);
+    expect(Math.max(...a.loud!)).toBeGreaterThan(0.8);
+    expect(a.version).toBe(2);
   });
 });
