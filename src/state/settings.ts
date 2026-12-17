@@ -32,6 +32,8 @@ export interface Settings {
   computerKeyLabels: 'auto' | 'always' | 'never';
   /** Player view: falling notes or scrolling sheet. */
   playerView: 'falling' | 'sheet' | 'score';
+  /** Volume of the original recording under songs made from an mp3 (0 = off). */
+  backingVolume: number;
   /** Suggest fingering for notes that have none. */
   suggestFingering: boolean;
   /** Measured input latency (ms) subtracted from every note/pedal timing. */
@@ -73,6 +75,7 @@ export const settings = createStore<Settings>('pt.settings', {
   keyboardFollow: true,
   computerKeyLabels: 'auto',
   playerView: 'falling',
+  backingVolume: 0.8,
   suggestFingering: true,
   thru: false,
   thruPlay: 'guard',

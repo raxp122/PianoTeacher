@@ -34,6 +34,10 @@ export interface Song {
   bpm: number;
   timeSignature: [number, number];
   tags?: string[];
+  /** Made from a recording: the recording plays along and its chords are shown. */
+  audio?: boolean;
+  chords?: { time: number; root: number; quality: 'maj' | 'min' | 'N' }[];
+  key?: { root: number; minor: boolean };
 }
 
 export function sortNotes(notes: SongNote[]) {

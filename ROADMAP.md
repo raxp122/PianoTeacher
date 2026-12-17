@@ -111,8 +111,10 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 - ✅ Step 2: third player view "Sheet music" (view button cycles falling notes → scrolling staff → engraved score). Cursor follows the song in every mode, the page scrolls to the current line, played notes turn green (late: amber, missed: red), tap a bar to jump there, double-tap to loop it (looped bars are shaded). Keyboard strip below.
 - Next: dynamics/articulation from MusicXML in the generated score, page-turn mode for tablets.
 
-## Fase 13 — Accordi e accompagnamento ⏳ (priority: medium)
+## Fase 13 — Accordi e accompagnamento 🚧 (priority: medium)
 *Competitors: Simply Piano and Skoove have whole "chords" courses and play-along with a band; Playground Sessions does pop accompaniment.*
+- ✅ **Play along with an mp3** (Library → load an mp3/m4a/wav/ogg): the app analyses the recording on the device (beats and tempo by onset autocorrelation + dynamic programming, bars from where chords change, key, major/minor chords from a harmonic-suppressed chromagram smoothed with Viterbi), then writes both hands from the chords at 5 levels (from "chord held + root" to "arpeggio + octave bass with pedal"). In the player the recording plays along at the lesson's speed (pitch kept), pauses while wait mode waits, follows loops and seeks; a chip shows the chord now → next. Limits: major/minor triads only (no 7ths, sus, inversions in the name), one tempo per song (a beat grid that follows small drifts), very quiet or chord-less passages get no chord.
+  - ⏳ next: 7th chords, chord symbols on the engraved score, melody from the recording (needs a pitch model).
 - **Chord symbols** detected on any song (per bar) and shown above the notes.
 - **Lead-sheet mode**: right hand plays the melody, left hand plays the chord with a chosen pattern (block, broken, alberti, pop 1-5-8); exercises for the main progressions (I–V–vi–IV, ii–V–I, 12-bar blues) in all keys.
 - **Backing track**: drums/bass from the song's chords and tempo while you play (app sound or piano via MIDI).
