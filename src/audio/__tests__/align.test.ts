@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignSongToRecording, audioTimeAt } from '../align';
+import { alignSongToRecording, audioTimeAt, type RecordingFeatures } from '../align';
 import type { AudioAnalysis } from '../analyze';
 import type { Song, SongNote } from '../../songs/types';
 
@@ -35,8 +35,8 @@ function recording(bpm: number, start: number, introBeats: number, double = fals
   return { duration: start + n * p, bpm, beats, beatsPerBar: 4, downbeat: 0, key: { root: 7, minor: false }, chords };
 }
 
-/** Onset envelope with a click on every beat (and noise between). */
-function onsets(rec: AudioAnalysis, double = false) {
+/** What the recording sounds like: a click on every beat (and noise between), chord chroma. */
+function onsets(rec: AudioAnalysis, double = false): RecordingFeatures {
   const rate = 43;
   const env = new Float64Array(Math.ceil(rec.duration * rate) + 10);
   let seed = 1;
@@ -44,7 +44,17 @@ function onsets(rec: AudioAnalysis, double = false) {
   // Onset frames peak about 80 ms before the note is heard, as in a real envelope.
   // Played eighths are softer than the beats.
   rec.beats.forEach((b, i) => { env[Math.max(0, Math.round((b - 0.08) * rate))] += double && i % 2 ? 1.5 : 3; });
-  return { env, rate };
+  const times: number[] = [], treble: Float64Array[] = [], bass: Float64Array[] = [];
+  for (let t = 0; t < rec.duration; t += 0.093) {
+    const c = rec.chords.find((x) => x.time <= t && t < x.end);
+    const tr = new Float64Array(12), bs = new Float64Array(12);
+    if (c && c.quality !== 'N') {
+      for (const pc of [c.root, (c.root + (c.quality === 'min' ? 3 : 4)) % 12, (c.root + 7) % 12]) tr[pc] = 1;
+      bs[c.root] = 1;
+    }
+    times.push(t); treble.push(tr); bass.push(bs);
+  }
+  return { env, rate, chroma: { times, treble, bass, energy: times.map(() => 1) } };
 }
 
 describe('alignSongToRecording', () => {

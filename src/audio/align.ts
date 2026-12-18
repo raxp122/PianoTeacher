@@ -1,4 +1,4 @@
-import type { AudioAnalysis } from './analyze';
+import type { AudioAnalysis, Chroma } from './analyze';
 import type { Song } from '../songs/types';
 
 /**
@@ -7,7 +7,10 @@ import type { Song } from '../songs/types';
  * down; otherwise recording time = offset + rate × song time. `offset` is also
  * the listener's own nudge on top of the beat map.
  */
-export interface AudioMap { offset: number; rate: number; beats?: number[]; period?: number }
+export interface AudioMap { offset: number; rate: number; beats?: number[]; period?: number; v?: number }
+
+/** Bump when alignment improves: linked recordings are lined up again on load. */
+export const ALIGN_VERSION = 2;
 
 /** Recording time for a lesson time. */
 export function audioTimeAt(m: AudioMap, t: number): number {
@@ -28,129 +31,157 @@ export function audioRateAt(m: AudioMap, t: number): number {
   return z > a ? (b[z] - b[a]) / ((z - a) * p) : m.rate;
 }
 
-/** Pitch-class weight of the song, beat by beat. */
-function beatProfiles(song: Song, period: number): number[][] {
+/** What the recording sounds like: onset strength and chroma (treble and bass). */
+export interface RecordingFeatures {
+  env: Float64Array;
+  /** Onset frames per second. */
+  rate: number;
+  chroma: Chroma;
+}
+
+/** The score beat by beat: pitch classes above and below the bass line, unit length. */
+function beatProfiles(song: Song, period: number) {
   const n = Math.max(1, Math.ceil(song.duration / period));
-  const prof = Array.from({ length: n }, () => new Array<number>(12).fill(0));
+  const treble = Array.from({ length: n }, () => new Float64Array(12));
+  const bass = Array.from({ length: n }, () => new Float64Array(12));
+  const weight = new Float64Array(n);
   for (const note of song.notes) {
     const a = note.time, b = note.time + Math.max(note.duration, 0.05);
     for (let k = Math.max(0, Math.floor(a / period)); k < n && k * period < b; k++) {
       const w = Math.min(b, (k + 1) * period) - Math.max(a, k * period);
-      // Low notes say more about the harmony.
-      if (w > 0) prof[k][note.pitch % 12] += w * (note.pitch < 55 ? 1.5 : 1);
+      if (w <= 0) continue;
+      (note.pitch < 55 ? bass : treble)[k][note.pitch % 12] += w;
+      weight[k] += w;
     }
   }
-  return prof;
+  const unit = (v: Float64Array) => {
+    let s = 0;
+    for (const x of v) s += x * x;
+    s = Math.sqrt(s);
+    if (s) for (let i = 0; i < 12; i++) v[i] /= s;
+    return s > 0;
+  };
+  const hasT = treble.map(unit), hasB = bass.map(unit);
+  return { n, treble, bass, hasT, hasB, weight };
 }
 
 /**
- * Line a score up with a recording of the same piece. First a search over start
- * and tempo for where the score's notes best fit the chords heard (beat trackers
- * slip a beat now and then, so beat numbers can't be trusted over a whole song);
- * then, given the recording's onset envelope, every score beat is placed on it
- * (dynamic programming), so a band that speeds up or slows down is followed.
+ * Line a score up with a recording of the same piece.
+ * 1. Start and tempo: where the score's bass line and harmony, beat by beat, best
+ *    match the recording's bass and treble chroma.
+ * 2. Every score beat is then placed on the recording (dynamic programming over
+ *    onsets + the same match), so a band without a click track that speeds up or
+ *    slows down is followed.
  */
-export function alignSongToRecording(song: Song, a: AudioAnalysis, onsets?: { env: Float64Array; rate: number }): AudioMap {
+export function alignSongToRecording(song: Song, a: AudioAnalysis, rec: RecordingFeatures): AudioMap {
   const period = 60 / (song.bpm || 120);
   const prof = beatProfiles(song, period);
-  const used = prof.map((p) => p.reduce((x, y) => x + y, 0));
-  const total = used.reduce((x, y) => x + y, 0) || 1;
-  // Chord tones heard, as bit masks every 50 ms.
+  const totalW = prof.weight.reduce((x, y) => x + y, 0) || 1;
+
+  // The recording's beat, measured over 16 beats so a missed or extra beat doesn't count.
+  const spans: number[] = [];
+  for (let i = 0; i + 16 < a.beats.length; i++) spans.push((a.beats[i + 16] - a.beats[i]) / 16);
+  spans.sort((x, y) => x - y);
+  let step = spans.length ? spans[spans.length >> 1] : period;
+  step *= [0.5, 1, 2].reduce((bm, mm) => (Math.abs(Math.log(step * mm / period)) < Math.abs(Math.log(step * bm / period)) ? mm : bm), 1);
+  if (Math.abs(step / period - 1) > 0.15) step = period;
+
+  // Chroma averaged over one beat, every 50 ms, unit length (treble, bass).
   const RES = 20;
-  const masks = new Uint16Array(Math.ceil(a.duration * RES) + 1);
-  for (const c of a.chords) {
-    if (c.quality === 'N') continue;
-    const m = (1 << c.root) | (1 << ((c.root + (c.quality === 'min' ? 3 : 4)) % 12)) | (1 << ((c.root + 7) % 12));
-    for (let i = Math.max(0, Math.floor(c.time * RES)); i < Math.min(masks.length, Math.ceil(c.end * RES)); i++) masks[i] = m;
-  }
-  const beatsUsed: number[] = [];
-  for (let k = 0; k < prof.length; k++) if (used[k]) beatsUsed.push(k);
-  const score = (offset: number, rate: number) => {
-    let fit = 0, cover = 0;
-    for (const k of beatsUsed) {
-      // Middle of the beat, clear of chord changes on the beat.
-      const i = Math.round((offset + rate * (k + 0.5) * period) * RES);
-      if (i < 0 || i >= masks.length) continue;
-      const m = masks[i];
-      if (!m) continue;
-      cover += used[k];
-      const p = prof[k];
-      for (let pc = 0; pc < 12; pc++) if (m & (1 << pc)) fit += p[pc];
+  const { chroma } = rec;
+  const cells = Math.ceil(a.duration * RES) + 1;
+  const avg = (src: Float64Array[]) => {
+    const out: Float64Array[] = [];
+    let fi = 0;
+    const half = step / 2;
+    for (let c = 0; c < cells; c++) {
+      const t = c / RES;
+      const v = new Float64Array(12);
+      while (fi < chroma.times.length && chroma.times[fi] < t - half) fi++;
+      for (let j = fi; j < chroma.times.length && chroma.times[j] <= t + half; j++) for (let i = 0; i < 12; i++) v[i] += src[j][i];
+      let s2 = 0;
+      for (const x of v) s2 += x * x;
+      s2 = Math.sqrt(s2);
+      if (s2) for (let i = 0; i < 12; i++) v[i] /= s2;
+      out.push(v);
     }
-    return cover < total * 0.4 ? -1 : (fit / cover) * Math.sqrt(cover / total);
+    return out;
   };
+  const aT = avg(chroma.treble), aB = avg(chroma.bass);
+  /** How well score beat k matches the recording around time t (its middle), 0…1.7. */
+  const fitAt = (k: number, t: number) => {
+    if (k >= prof.n) return 0;
+    const c = Math.round(t * RES);
+    if (c < 0 || c >= cells) return 0;
+    let f = 0;
+    if (prof.hasB[k]) { const p = prof.bass[k], q = aB[c]; let d = 0; for (let i = 0; i < 12; i++) d += p[i] * q[i]; f += d; }
+    if (prof.hasT[k]) { const p = prof.treble[k], q = aT[c]; let d = 0; for (let i = 0; i < 12; i++) d += p[i] * q[i]; f += 0.7 * d; }
+    return f;
+  };
+  const used: number[] = [];
+  for (let k = 0; k < prof.n; k++) if (prof.weight[k] > 0) used.push(k);
+  const score = (offset: number, r: number) => {
+    let fit = 0, cover = 0;
+    for (const k of used) {
+      const t = offset + r * (k + 0.5) * period;
+      if (t < 0 || t >= a.duration) continue;
+      cover += prof.weight[k];
+      fit += prof.weight[k] * fitAt(k, t);
+    }
+    return cover < totalW * 0.4 ? -1 : (fit / cover) * Math.sqrt(cover / totalW);
+  };
+  const r0 = step / period;
   const maxStart = Math.min(40, a.duration / 3);
-  const grid: { offset: number; rate: number; s: number }[] = [];
-  for (let r = 0.95; r <= 1.05 + 1e-9; r += 0.004) {
-    for (let o = -4; o <= maxStart + 1e-9; o += 0.1) grid.push({ offset: o, rate: r, s: score(o, r) });
+  let best = { offset: 0, rate: r0, s: -1 };
+  for (let r = r0 * 0.985; r <= r0 * 1.015 + 1e-9; r += r0 * 0.0025) {
+    for (let o = -4; o <= maxStart + 1e-9; o += 0.08) {
+      const v = score(o, r);
+      if (v > best.s) best = { offset: o, rate: r, s: v };
+    }
   }
-  const top = Math.max(...grid.map((g) => g.s));
-  // Repeating progressions fit at several starts: take the earliest that's about as good.
-  const good = grid.filter((g) => g.s >= top * 0.99);
-  const first = good.reduce((p, g) => (g.offset < p.offset ? g : p));
-  // A whole range of starts fits about equally (a beat's worth): take its middle.
-  const centre = (gs: typeof grid) => {
-    const bestS = Math.max(...gs.map((g) => g.s));
-    const top2 = gs.filter((g) => g.s >= bestS * 0.995);
-    return { offset: top2.reduce((x, g) => x + g.offset, 0) / top2.length, rate: top2.reduce((x, g) => x + g.rate, 0) / top2.length, s: bestS };
-  };
-  let best = centre(good.filter((g) => g.offset < first.offset + period && Math.abs(g.rate - first.rate) <= 0.0081));
-  const fine: typeof grid = [];
-  for (let r = best.rate - 0.004; r <= best.rate + 0.004 + 1e-9; r += 0.0005) {
-    for (let o = best.offset - 0.4; o <= best.offset + 0.4 + 1e-9; o += 0.02) fine.push({ offset: o, rate: r, s: score(o, r) });
+  const c0 = best;
+  for (let r = c0.rate - r0 * 0.0025; r <= c0.rate + r0 * 0.0025 + 1e-9; r += r0 * 0.0005) {
+    for (let o = c0.offset - 0.1; o <= c0.offset + 0.1 + 1e-9; o += 0.02) {
+      const v = score(o, r);
+      if (v > best.s) best = { offset: o, rate: r, s: v };
+    }
   }
-  best = centre(fine);
 
-  if (!onsets) return { offset: Math.round(best.offset * 1000) / 1000, rate: Math.round(best.rate * 10000) / 10000 };
-
-  // Then place every score beat on the recording: on strong onsets, where the score's
-  // notes fit the chords, with steady steps from beat to beat (the band may still drift).
-  const { env, rate: fr } = onsets;
+  // Place every beat: on strong onsets, where the score matches, in steady steps.
+  const { env, rate: fr } = rec;
   let mean = 0;
   for (const v of env) mean += v;
   mean /= env.length || 1;
   let sd = 0;
   for (const v of env) sd += (v - mean) ** 2;
   sd = Math.sqrt(sd / (env.length || 1)) || 1;
-  // The recording's own beat, measured over 16 beats so a missed or extra beat doesn't count.
-  const spans: number[] = [];
-  for (let i = 0; i + 16 < a.beats.length; i++) spans.push((a.beats[i + 16] - a.beats[i]) / 16);
-  spans.sort((x, y) => x - y);
-  const guess = best.rate * period;
-  let step = spans.length ? spans[spans.length >> 1] : guess;
-  step *= [0.5, 1, 2].reduce((bm, mm) => (Math.abs(Math.log(step * mm / guess)) < Math.abs(Math.log(step * bm / guess)) ? mm : bm), 1);
-  if (Math.abs(step / guess - 1) > 0.06) step = guess;
-  const W = Math.round(1.0 * fr);
-  const n = prof.length + 1;
+  // An onset frame peaks a little before the note is heard (the analysis window runs ahead).
+  const LAG = 0.08;
+  const beatLen = best.rate * period;
+  const W = Math.round(0.9 * fr);
+  const n = prof.n + 1;
   const frames: Int32Array[] = [];
   const cost: Float64Array[] = [];
   const from: Int32Array[] = [];
-  const fitAt = (k: number, t: number) => {
-    if (k >= prof.length || !used[k]) return 0;
-    const i = Math.round((t + step / 2) * RES);
-    const m = i >= 0 && i < masks.length ? masks[i] : 0;
-    if (!m) return 0;
-    let f2 = 0;
-    for (let pc = 0; pc < 12; pc++) if (m & (1 << pc)) f2 += prof[k][pc];
-    return f2 / used[k];
-  };
   for (let k = 0; k < n; k++) {
-    const c0 = Math.round((best.offset + step * k - 0.08) * fr);
+    const c = Math.round((best.offset + beatLen * k - LAG) * fr);
     const fs = new Int32Array(2 * W + 1);
     const cs = new Float64Array(2 * W + 1);
     const back = new Int32Array(2 * W + 1);
     for (let d = -W; d <= W; d++) {
-      const f = c0 + d;
+      const f = c + d;
       fs[d + W] = f;
       const o = f >= 0 && f < env.length ? Math.max(env[Math.max(0, f - 1)], env[f], env[Math.min(env.length - 1, f + 1)]) : mean;
-      const local = (o - mean) / sd + 1.5 * fitAt(k, f / fr);
+      // Stay near the overall fit unless the music clearly says otherwise.
+      const local = Math.min(3, (o - mean) / sd) + 4 * fitAt(k, f / fr + LAG + beatLen / 2) - 2 * (d / fr) ** 2;
       if (k === 0) { cs[d + W] = local; back[d + W] = -1; continue; }
       let bestV = -Infinity, bestJ = 0;
       const pf = frames[k - 1], pc = cost[k - 1];
       for (let j = 0; j < pf.length; j++) {
         const gap = (f - pf[j]) / fr;
-        if (gap <= step * 0.6 || gap >= step * 1.5) continue;
-        const v = pc[j] - 60 * Math.log(gap / step) ** 2;
+        if (gap <= beatLen * 0.8 || gap >= beatLen * 1.25) continue;
+        // Tempo changes slowly: a sudden jump onto off-beat strums costs more than it gains.
+        const v = pc[j] - 2000 * Math.log(gap / beatLen) ** 2;
         if (v > bestV) { bestV = v; bestJ = j; }
       }
       cs[d + W] = bestV + local;
@@ -162,9 +193,7 @@ export function alignSongToRecording(song: Song, a: AudioAnalysis, onsets?: { en
   const last = cost[n - 1];
   for (let i = 1; i < last.length; i++) if (last[i] > last[j]) j = i;
   const ys = new Array<number>(n);
-  // An onset frame peaks a little before the note is heard (the analysis window runs ahead).
-  const LAG = 0.08;
-  for (let k = n - 1; k >= 0; k--) { ys[k] = frames[k][j] / fr + LAG; j = from[k][j]; if (j < 0) j = 0; }
+  for (let k = n - 1; k >= 0; k--) { ys[k] = frames[k][j] / fr + LAG; j = Math.max(0, from[k][j]); }
   // Smooth the onset jitter over a couple of bars.
   const sm = ys.map((_, k) => {
     const a2 = Math.max(0, k - 4), z = Math.min(n - 1, k + 4);

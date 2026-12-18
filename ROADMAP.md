@@ -136,7 +136,7 @@ The gaps below are ordered by value for an adult beginner with a digital piano o
 ## Fase 16 — Piattaforma ⏳ (priority: when needed)
 - **iPad/iPhone**: Safari has no Web MIDI, which is why competitors are native apps → native wrapper (Capacitor) with the same code, or a recommended Web MIDI browser.
 - **Sync across devices** (optional account or a file in your cloud drive), share a recording or progress report with a teacher.
-- ✅ **Original recording under any score** (Player → Options → Original recording): link an mp3 to an imported MIDI/MusicXML. The app lines the score up with it by itself: first where the score's notes best fit the chords heard (start and tempo), then every score beat is placed on the recording's onsets by dynamic programming, so a band without a click track that speeds up or slows down is followed. Alignment can be nudged by a beat or by 0.05 s; the recording follows speed, wait mode and loops like the mp3 play-along.
+- ✅ **Original recording under any score** (Player → Options → Original recording): link an mp3 to an imported MIDI/MusicXML. The app lines the score up with it by itself: first where the score's bass line and harmony, beat by beat, best match the recording's bass and treble chroma (start and tempo), then every score beat is placed on the recording's onsets by dynamic programming, so a band without a click track that speeds up or slows down is followed. Alignment can be nudged by a beat or by 0.05 s; the recording follows speed, wait mode and loops like the mp3 play-along.
 - **Import from audio** (mp3 → notes with an on-device transcription model) — research.
 - Microphone for acoustic pianos (paused, see Fase 4).
 - Accessibility: full keyboard navigation, high-contrast and colour-blind-safe palettes.
