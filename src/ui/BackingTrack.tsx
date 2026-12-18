@@ -20,6 +20,8 @@ export function useBackingTrack(song: Song, engine: PracticeEngine) {
     let url = '';
     let raf = 0;
     let alive = true;
+    let startLag = 0.05;
+    let startedAt = 0;
     void getStored(song.id).then((st) => {
       const rec = st?.audio ?? st?.backing;
       if (!alive || !rec) return;
@@ -36,16 +38,22 @@ export function useBackingTrack(song: Song, engine: PracticeEngine) {
         if (!on) { if (!a.paused) a.pause(); return; }
         const rate = engine.opts.speed * audioRateAt(map, engine.time);
         if (a.paused) {
+          // Starting takes the browser a moment: start that much ahead (learnt as it goes).
           a.playbackRate = rate;
-          a.currentTime = t;
+          a.currentTime = t + startLag * rate;
+          startedAt = performance.now();
           void a.play().catch(() => {});
           return;
         }
         // Keep the recording on the lesson's clock: jump when far off (wait mode rewinds,
-        // loops jump back…), otherwise catch up gently by running a touch faster or slower.
+        // loops jump back…), otherwise catch up by running a touch faster or slower.
         const off = t - a.currentTime;
-        if (Math.abs(off) > 0.15 * Math.max(1, rate)) { a.currentTime = t; return; }
-        const want = rate * (1 + Math.max(-0.03, Math.min(0.03, off * 0.5)));
+        if (startedAt && performance.now() - startedAt > 400) {
+          startLag = Math.max(0, Math.min(0.4, startLag + off / Math.max(0.25, rate) * 0.6));
+          startedAt = 0;
+        }
+        if (Math.abs(off) > 0.15 * Math.max(1, rate)) { a.currentTime = t + startLag * rate; startedAt = performance.now(); return; }
+        const want = rate * (1 + Math.max(-0.06, Math.min(0.06, off)));
         if (Math.abs(a.playbackRate - want) > 0.004) a.playbackRate = want;
       };
       raf = requestAnimationFrame(tick);
