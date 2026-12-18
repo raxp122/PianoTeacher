@@ -36,6 +36,8 @@ export interface Song {
   tags?: string[];
   /** Made from a recording: the recording plays along and its chords are shown. */
   audio?: boolean;
+  /** A recording linked to a score: where each score beat falls in it (see audio/align). */
+  backing?: { offset: number; rate: number; beats?: number[]; period?: number };
   chords?: { time: number; root: number; quality: 'maj' | 'min' | 'N'; bass?: number }[];
   key?: { root: number; minor: boolean };
 }

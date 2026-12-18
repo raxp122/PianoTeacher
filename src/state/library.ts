@@ -4,6 +4,7 @@ import { songToMidi } from '../songs/arrange';
 import { defaultImportOptions, describeTracks, midiToSong, parseMidi, type ImportOptions } from '../songs/midiImport';
 import { arrangeLevel } from '../songs/arrangeLevel';
 import { ANALYSIS_VERSION, type AudioAnalysis } from '../audio/analyze';
+import type { AudioMap } from '../audio/align';
 import { songFromChords } from '../songs/fromChords';
 import type { Song } from '../songs/types';
 import { dbAll, dbDelete, dbGet, dbPut } from './db';
@@ -28,6 +29,8 @@ export interface StoredSong {
   shelf?: Shelf;
   /** Songs made from a recording (mp3…): the file, what was heard in it and the chosen level. */
   audio?: { data: ArrayBuffer; type: string; analysis: AudioAnalysis; level: number };
+  /** A recording linked to an imported score, to play along with (offset/rate line them up). */
+  backing?: { data: ArrayBuffer; type: string; map: AudioMap };
 }
 
 export type Shelf = 'learning' | 'learned' | 'future';
@@ -162,7 +165,8 @@ export async function loadSong(id: string): Promise<Song | null> {
   if (sight) return buildSightSong(sight);
   const s = await dbGet<StoredSong>('songs', id);
   if (!s) return null;
-  if (s.musicxml && !s.editorDoc) return { ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title };
+  const withBacking = (song: Song): Song => (s.backing ? { ...song, backing: { ...s.backing.map } } : song);
+  if (s.musicxml && !s.editorDoc) return withBacking({ ...parseMusicXml(s.musicxml, s.id, s.title), title: s.title });
   if (s.audio) {
     let a = s.audio.analysis;
     // Analysed by an older version: listen again (the recording is stored) and keep the result.
@@ -179,7 +183,37 @@ export async function loadSong(id: string): Promise<Song | null> {
     const fromRec = songFromChords(a, s.audio.level, { id: s.id, title: s.title });
     return { ...base, bars: fromRec.bars, duration: Math.max(base.duration, a.duration), audio: true, chords: fromRec.chords, key: a.key };
   }
-  return midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options);
+  return withBacking(midiToSong(parseMidi(s.data), { id: s.id, title: s.title }, s.options));
+}
+
+/** Link a recording (mp3…) to an imported score and line it up with it. */
+export async function attachRecording(id: string, file: File): Promise<void> {
+  const s = await dbGet<StoredSong>('songs', id);
+  const song = await loadSong(id);
+  if (!s || !song) return;
+  const data = await file.arrayBuffer();
+  const { analyzeRecording, decodeMono, ANALYSIS_SR } = await import('../audio/decodeAnalyze');
+  const { onsetEnvelope } = await import('../audio/analyze');
+  const { alignSongToRecording } = await import('../audio/align');
+  const a = await analyzeRecording(data.slice(0));
+  const { samples } = await decodeMono(data.slice(0));
+  const map = alignSongToRecording(song, a, onsetEnvelope(samples, ANALYSIS_SR));
+  await dbPut<StoredSong>('songs', { ...s, backing: { data, type: file.type || 'audio/mpeg', map } });
+  await load();
+}
+
+/** Move the linked recording earlier/later (seconds). */
+export async function setRecordingOffset(id: string, offset: number) {
+  const s = await dbGet<StoredSong>('songs', id);
+  if (!s?.backing) return;
+  await dbPut<StoredSong>('songs', { ...s, backing: { ...s.backing, map: { ...s.backing.map, offset } } });
+}
+
+export async function detachRecording(id: string) {
+  const s = await dbGet<StoredSong>('songs', id);
+  if (!s?.backing) return;
+  await dbPut<StoredSong>('songs', { ...s, backing: undefined });
+  await load();
 }
 
 export async function getStored(id: string): Promise<StoredSong | undefined> {
