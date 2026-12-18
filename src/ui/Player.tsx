@@ -19,10 +19,11 @@ import { EngravedScore } from './EngravedScore';
 import { thru } from '../audio/thru';
 import { noteReviewDone, noteTwoHands } from '../state/milestones';
 import { ChordChip, useBackingTrack } from './BackingTrack';
+import { audioRateAt } from '../audio/align';
 import { songToMusicXml } from '../songs/toMusicXml';
 import { withSuggestedFingering } from '../practice/fingering';
 import { barAt, songRange, type Song } from '../songs/types';
-import { arrangementLevel, arrangementSource, createLevelArrangement, getStored, loadSong, setAudioLevel, updateImported, type StoredSong } from '../state/library';
+import { arrangementLevel, arrangementSource, attachRecording, createLevelArrangement, detachRecording, getStored, loadSong, setAudioLevel, setRecordingOffset, updateImported, type StoredSong } from '../state/library';
 import { practicePrefs, recordRun, songHistory } from '../state/practice';
 import { settings } from '../state/settings';
 import { setSongPlaying } from '../state/wakeLock';
@@ -77,17 +78,19 @@ export function Player({ songId, back }: { songId: string; back: () => void }) {
   return (
     <PlayerInner key={`${song.id}:${version}:${reviewNonce}:${suggestFingering}:${fit?.moved ?? -1}:${fit?.tooWide.length ?? -1}`} song={shown!} fit={fit} stored={stored} back={back}
       onReimport={async (o) => { await updateImported(song.id, { options: o }); setVersion((v) => v + 1); }}
-      onAudioLevel={async (l) => { await setAudioLevel(song.id, l); setVersion((v) => v + 1); }} />
+      onAudioLevel={async (l) => { await setAudioLevel(song.id, l); setVersion((v) => v + 1); }}
+      onRecording={() => setVersion((v) => v + 1)} />
   );
 }
 
-function PlayerInner({ song, fit, stored, back, onReimport, onAudioLevel }: {
+function PlayerInner({ song, fit, stored, back, onReimport, onAudioLevel, onRecording }: {
   song: Song;
   fit: FitResult | null;
   stored?: StoredSong;
   back: () => void;
   onReimport: (o: StoredSong['options']) => Promise<void>;
   onAudioLevel: (level: number) => Promise<void>;
+  onRecording: () => void;
 }) {
   const t = useT();
   const s = settings.use();
@@ -99,6 +102,23 @@ function PlayerInner({ song, fit, stored, back, onReimport, onAudioLevel }: {
   // Open the options panel towards the side with room (the button moves when the toolbar wraps).
   const [optsLeft, setOptsLeft] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
+  const [recBusy, setRecBusy] = useState(false);
+  const [recErr, setRecErr] = useState(false);
+  const [recOffset, setRecOffset] = useState(song.backing?.offset ?? 0);
+  const recInput = useRef<HTMLInputElement>(null);
+  const linkRecording = async (file: File) => {
+    setRecBusy(true); setRecErr(false);
+    try { await attachRecording(song.id, file); onRecording(); } catch { setRecErr(true); } finally { setRecBusy(false); }
+  };
+  // Nudge the recording: applied at once (the backing track reads the map live) and saved.
+  const nudgeRecording = (d: number) => {
+    if (!song.backing) return;
+    const v = Math.round((song.backing.offset + d) * 1000) / 1000;
+    song.backing.offset = v;
+    setRecOffset(v);
+    void setRecordingOffset(song.id, v);
+  };
+  const beatLen = song.backing ? audioRateAt(song.backing, 0) * 60 / song.bpm : 60 / song.bpm;
   const [loopFlash, setLoopFlash] = useState<string | null>(null);
   const [arrLevel, setArrLevel] = useState<number | null>(null);
   const [arrBusy, setArrBusy] = useState(false);
@@ -617,6 +637,37 @@ function PlayerInner({ song, fit, stored, back, onReimport, onAudioLevel }: {
                   <Row label={<>{t('backingVolume')} <b>{Math.round(s.backingVolume * 100)}%</b></>} help={t('backingVolumeHelp')}>
                     <input type="range" min={0} max={1} step={0.05} value={s.backingVolume} onChange={(e) => settings.set({ backingVolume: Number(e.target.value) })} />
                   </Row>
+                </>
+              )}
+              {stored && !song.audio && (
+                <>
+                  <Row label={t('recTitle')} help={recErr ? t('recError') : song.backing ? t('recLinkedHelp') : t('recHelp')}>
+                    <span style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      <input ref={recInput} type="file" hidden accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.webm,audio/*"
+                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void linkRecording(f); }} />
+                      <button className="btn small" disabled={recBusy} onClick={() => recInput.current?.click()}>
+                        {recBusy ? t('recBusy') : song.backing ? t('recReplace') : t('recLink')}
+                      </button>
+                      {song.backing && !recBusy && (
+                        <button className="btn small" onClick={() => void detachRecording(song.id).then(onRecording)}>{t('recRemove')}</button>
+                      )}
+                    </span>
+                  </Row>
+                  {song.backing && (
+                    <>
+                      <Row label={<>{t('recAlign')} <b>{recOffset >= 0 ? '+' : ''}{recOffset.toFixed(2)} s</b></>} help={t('recAlignHelp')}>
+                        <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          <button className="btn small" title={t('recBeatEarlier')} onClick={() => nudgeRecording(-beatLen)}>−1 {t('recBeat')}</button>
+                          <button className="btn small" onClick={() => nudgeRecording(-0.05)}>−0,05</button>
+                          <button className="btn small" onClick={() => nudgeRecording(0.05)}>+0,05</button>
+                          <button className="btn small" title={t('recBeatLater')} onClick={() => nudgeRecording(beatLen)}>+1 {t('recBeat')}</button>
+                        </span>
+                      </Row>
+                      <Row label={<>{t('backingVolume')} <b>{Math.round(s.backingVolume * 100)}%</b></>} help={t('backingVolumeHelp')}>
+                        <input type="range" min={0} max={1} step={0.05} value={s.backingVolume} onChange={(e) => settings.set({ backingVolume: Number(e.target.value) })} />
+                      </Row>
+                    </>
+                  )}
                 </>
               )}
               {!parseSightId(song.id) && !parseTechId(song.id) && !song.audio && (

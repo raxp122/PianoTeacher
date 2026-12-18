@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PracticeEngine } from '../practice/engine';
 import { getStored } from '../state/library';
+import { audioRateAt, audioTimeAt } from '../audio/align';
 import { settings } from '../state/settings';
 import { chordName, flatKey } from '../songs/fromChords';
 import type { Song } from '../songs/types';
@@ -13,13 +14,16 @@ export function useBackingTrack(song: Song, engine: PracticeEngine) {
   const vol = settings.use().backingVolume;
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
-    if (!song.audio) return;
+    if (!song.audio && !song.backing) return;
+    // Scores with a linked recording follow its beat map (read live, so nudges apply at once).
+    const map = song.backing ?? { offset: 0, rate: 1 };
     let url = '';
     let raf = 0;
     let alive = true;
     void getStored(song.id).then((st) => {
-      if (!alive || !st?.audio) return;
-      url = URL.createObjectURL(new Blob([st.audio.data], { type: st.audio.type }));
+      const rec = st?.audio ?? st?.backing;
+      if (!alive || !rec) return;
+      url = URL.createObjectURL(new Blob([rec.data], { type: rec.type }));
       const a = new Audio(url);
       a.preload = 'auto';
       a.preservesPitch = true;
@@ -27,18 +31,22 @@ export function useBackingTrack(song: Song, engine: PracticeEngine) {
       audio.current = a;
       const tick = () => {
         raf = requestAnimationFrame(tick);
-        const t = engine.time;
-        const on = engine.playing && !engine.waiting && t >= 0 && t < a.duration - 0.05 && settings.get().backingVolume > 0;
+        const t = audioTimeAt(map, engine.time);
+        const on = engine.playing && !engine.waiting && engine.time >= 0 && t >= 0 && t < a.duration - 0.05 && settings.get().backingVolume > 0;
         if (!on) { if (!a.paused) a.pause(); return; }
-        const rate = engine.opts.speed;
-        if (Math.abs(a.playbackRate - rate) > 0.001) a.playbackRate = rate;
+        const rate = engine.opts.speed * audioRateAt(map, engine.time);
         if (a.paused) {
+          a.playbackRate = rate;
           a.currentTime = t;
           void a.play().catch(() => {});
           return;
         }
-        // Keep the recording on the lesson's clock (wait mode rewinds, loops jump back…).
-        if (Math.abs(a.currentTime - t) > 0.15 * Math.max(1, rate)) a.currentTime = t;
+        // Keep the recording on the lesson's clock: jump when far off (wait mode rewinds,
+        // loops jump back…), otherwise catch up gently by running a touch faster or slower.
+        const off = t - a.currentTime;
+        if (Math.abs(off) > 0.15 * Math.max(1, rate)) { a.currentTime = t; return; }
+        const want = rate * (1 + Math.max(-0.03, Math.min(0.03, off * 0.5)));
+        if (Math.abs(a.playbackRate - want) > 0.004) a.playbackRate = want;
       };
       raf = requestAnimationFrame(tick);
     });
